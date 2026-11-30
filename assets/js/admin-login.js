@@ -33,11 +33,19 @@
         $("loginBtn").textContent = "Opening Google…";
         // Check reachability before leaving this page for the OAuth redirect.
         var config = window.DND_CONFIG || {};
+        var oauthStarted = false;
         fetch(config.SUPABASE_URL.replace(/\/$/, "") + "/auth/v1/settings", {
           headers: { apikey: config.SUPABASE_ANON_KEY },
           signal: AbortSignal.timeout(10000)
         }).then(function (response) {
-          if (!response.ok) throw new Error("Auth service unavailable");
+          if (!response.ok) {
+            var unavailable = new Error("Auth service unavailable");
+            unavailable.loginMessage = response.status === 401 || response.status === 403
+              ? "Supabase rejected the site API key (HTTP " + response.status + "). The owner must check the public key and project configuration."
+              : "Supabase login service returned HTTP " + response.status + ". Check whether the project is paused or restoring in the Supabase dashboard.";
+            throw unavailable;
+          }
+          oauthStarted = true;
           return sb.auth.signInWithOAuth({
           provider: "google",
           options: {
@@ -47,7 +55,12 @@
           });
         }).then(function (res) {
           if (res.error) { error("Google sign-in could not start. Check the Google provider setup in Supabase."); ready(); }
-        }).catch(function () { error("Cannot reach the Supabase login service. Check the Project URL in Supabase and your internet connection, then try again."); ready(); });
+        }).catch(function (err) {
+          if (err.loginMessage) error(err.loginMessage);
+          else if (oauthStarted) error("Google sign-in could not start. Check Supabase Google provider and redirect URL settings, then retry.");
+          else error("Cannot connect to Supabase. Check whether the project is paused in the Supabase dashboard, then try another network or disable blocking browser extensions. This is not a Google account rejection.");
+          ready();
+        });
       });
       return sb.auth.getSession().then(function (res) {
         if (res.error) throw res.error;

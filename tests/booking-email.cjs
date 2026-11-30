@@ -59,3 +59,8 @@ for (const status of ['pending','confirmed','cancelled']) {
   if(status==='pending' && process.env.EMAIL_PREVIEW_PATH) fs.writeFileSync(process.env.EMAIL_PREVIEW_PATH,lastMail.htmlBody);
 }
 console.log('PASS: branded HTML for all statuses, plain-text fallback, escaped editable text, fixed safety notices');
+
+assert.equal(call(envelope({...job,id:crypto.randomUUID(),type:'openplay',start_hour:18,end_hour:23.5,slots:[]})).ok,true);
+assert(lastMail.body.includes('6:00 PM–11:30 PM'));
+assert(lastMail.htmlBody.includes('6:00 PM–11:30 PM'));
+console.log('PASS: Open Play23:30 fractional end in HTML/plain-text email');

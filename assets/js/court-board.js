@@ -33,7 +33,7 @@
       header.appendChild(element("span", "court-badge", status));
       card.appendChild(header);
       if (D.openPlayCourt ? D.openPlayCourt(settings, court) : court === 2 || court === 3) {
-        var allocation = element("p", "court-allocation", "Open Play · " + D.hourShort(settings.open_hour == null ? 18 : settings.open_hour) + "–" + D.hourShort(settings.close_hour == null ? 22 : settings.close_hour));
+        var allocation = element("p", "court-allocation", "Open Play · " + D.hourShort(settings.open_hour == null ? 18 : settings.open_hour) + "–" + D.hourShort(settings.close_hour == null ? 23.5 : settings.close_hour));
         card.appendChild(allocation);
       }
       var details = element("details", "court-details");

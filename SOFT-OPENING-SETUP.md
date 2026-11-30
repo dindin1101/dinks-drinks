@@ -8,7 +8,7 @@
   full-hour rental is 22:00–23:00; the 23:00–23:30 portion is NOT offered/charged
   as a full hour. Half-hour sales/pricing remain pending owner confirmation.
 - LATEST owner correction: TWO courts are ready. Court1 is private rental
-  throughout the bookable venue hours; Court2 is Open Play18–22, never private
+  throughout the bookable venue hours; Court2 is Open Play18–23:30, never private
   rental during promo. No sharing/time split is needed on Court1. Court3 is
   unavailable until owner marks it ready (not automatically reopened Dec8).
   December8 restores regular rates/hours, NOT an unconfirmed third court.
@@ -37,7 +37,7 @@
    BOOKING_ORIGIN=https://dinksndrinks.vercel.app. Optional RECAPTCHA_MIN_SCORE=0.5.
    Coordinate this change with Edge deployment; old v2 uses a different secret.
 4. In SQL Editor run supabase/updates/20261103_rates_and_promo.sql as one new query.
-   It combines migration010+011+013 transactionally; do not rerun whole schema.sql.
+   It combines migration010+011+013+014 transactionally; do not rerun whole schema.sql.
    Future Court2/3 evening claims or promo rentals outside Court1 cause a preflight error for staff review, never
    automatic deletion/cancellation. Existing booking amounts are not rewritten.
 5. Update create-booking/index.ts and email helper. For the Dashboard, index.ts
@@ -72,7 +72,7 @@ from public.booking_email_outbox order by created_at desc limit 10;
 1. Dec1 and Dec7 selected: court150/Open Play100, 4PM opening, displayed closing
    11:30PM, last rental22–23. Before4PM and23–24 rejected in frontend AND SQL.
 2. Nov30/Dec8: regular250/150 and standard hours; stale promo/regular totals fail.
-3. Promo Open Play: Court2,18–22, pax*100; simultaneous Court1 rental allowed; paddle80 extra.
+3. Promo Open Play: Court2,18–23:30, pax*100; simultaneous Court1 rental allowed; paddle80 extra.
 4. Live v3 action/score/domain verification succeeds for a genuine test and rejects
    absent/invalid/expired/wrong-action tokens without creating a booking.
 5. New OTC reference -> received email -> admin confirmed -> second email. Verify
@@ -101,3 +101,22 @@ No prepayment hold or automatic payment-provider verification is implemented.
 Migration013 supersedes the earlier single-court proposal in migration012. The
 combined SQL intentionally skips012 so an otherwise-valid Court1 evening rental
 does not fail an obsolete preflight. Do not apply012 separately for this rollout.
+
+## Latest closing-time correction and login incident
+Court2 Open Play now ends23:30 on promo AND regular dates. Start stays18:00
+until owner explicitly changes it. Migration014 changes bookings.end_hour to
+numeric (half-hour granularity), recreates ONLY the same minimal availability
+view with existing public grants, and retains integer court rental slot claims.
+Booking prices/Open Play capacity stay session-based; per-hour paddles correctly
+use5.5 hours if enabled. Existing bookings retain their recorded end times.
+Update Apps Script to the newest handler BEFORE accepting 23:30 bookings: the
+old handler rejects non-integer end hours. New handler formats 11:30 PM exactly.
+No imaginary midnight extension or full-hour rounding is used for Open Play.
+
+Login screenshot shows a failure in the public /auth/v1/settings preflight,
+before OAuth. It does not identify cause by itself. Owner must check Supabase
+project Overview for Paused/Restoring status, then compare actual browser Network
+status/error. Do NOT rotate OAuth client credentials or grant broad admin access.
+Improved frontend messages distinguish HTTP401/403 API-key config, other HTTP
+failures, network/DNS/timeout and OAuth-start failures. These messages do not
+restore a paused project or prove connectivity has been fixed.

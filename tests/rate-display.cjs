@@ -28,3 +28,7 @@ assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-08').courts,2);
 assert(D.safeQrUrl('/assets/img/gcash-payment-qr.jpg'));assert(D.safeQrUrl('https://example.com/qr.png'));
 assert(!D.safeQrUrl('javascript:alert(1)'));assert(!D.safeQrUrl('//evil.example/qr.png'));
 console.log('PASS: two promo courts, distinct allocation, Dec8 two ready courts and safe QR paths');
+
+assert.equal(D.DEFAULT_SETTINGS.openplay_sessions[0].end_hour,23.5);
+assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-01').close_hour,23.5);
+console.log('PASS: Court2 Open Play closing23:30 retained on promo and regular dates');

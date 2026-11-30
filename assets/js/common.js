@@ -28,7 +28,7 @@
     court_open_hour: 5,                     // 5:00 AM — court rentals start
     court_close_hour: 24,                   // Court 1 ends at midnight
     open_hour: 18,                          // 6:00 PM — open play start
-    close_hour: 22,                         // last game ends 10:00 PM
+    close_hour: 23.5,                         // Open Play ends 11:30 PM
     promo_enabled: true,
     promo_start: "2026-12-01", promo_end: "2026-12-07",
     promo_court_rate: 150, promo_openplay_rate: 100,
@@ -41,7 +41,7 @@
     paddle_per: "booking",                  // "booking" = flat per paddle | "hour" = per paddle per hour
     openplay_capacity: 24,                  // total players per Open Play session (Courts 2 and 3)
     openplay_sessions: [
-      { id: "openplay", label: "Open Play", start_hour: 18, end_hour: 22 }
+      { id: "openplay", label: "Open Play", start_hour: 18, end_hour: 23.5 }
     ]
   };
 

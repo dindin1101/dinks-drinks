@@ -27,7 +27,7 @@ function doPost(e) {
         !["pending","confirmed","cancelled"].includes(job.status) ||
         !["court","openplay"].includes(job.type) || !["gcash","counter"].includes(job.payment) ||
         !/^\d{4}-\d{2}-\d{2}$/.test(job.date) || !Number.isFinite(job.total) ||
-        !Number.isInteger(job.start_hour) || !Number.isInteger(job.end_hour)) return reply({ok:false,error:"invalid"});
+        !Number.isInteger(job.start_hour) || !Number.isFinite(job.end_hour) || job.end_hour * 2 % 1 !== 0 || job.end_hour > 24 || job.end_hour <= job.start_hour) return reply({ok:false,error:"invalid"});
     if ((job.email_message != null && (typeof job.email_message !== "string" || job.email_message.length > 1600)) ||
         (job.email_footer != null && (typeof job.email_footer !== "string" || job.email_footer.length > 800))) return reply({ok:false,error:"invalid"});
     lock = LockService.getScriptLock();
@@ -44,7 +44,11 @@ function doPost(e) {
     Object.keys(values).forEach(function (name) {
       if (name.indexOf("MAIL_") === 0 && Number(values[name].split(":")[1]) < Date.now()-7*86400000) props.deleteProperty(name);
     });
-    function hour(n) { return (n % 12 || 12) + ":00 " + (n < 12 || n === 24 ? "AM" : "PM"); }
+    function hour(n) {
+      var h = Math.floor(n) % 24;
+      var minutes = Math.round((n - Math.floor(n)) * 60);
+      return (h % 12 || 12) + ":" + ("0" + minutes).slice(-2) + " " + (h < 12 ? "AM" : "PM");
+    }
     var schedule = hour(job.start_hour) + "–" + hour(job.end_hour);
     if (job.type === "court" && Array.isArray(job.slots)) {
       schedule = job.slots.map(function (s) { return "Court " + Number(s.court) + ": " + hour(Number(s.hour)) + "–" + hour(Number(s.hour)+1); }).join("\n");
