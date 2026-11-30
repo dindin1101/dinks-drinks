@@ -412,3 +412,9 @@ body.nav-open .admin-side{transform:none}
 }
 .receipt-preview{width:100%;max-width:360px;overflow-wrap:anywhere}
 .receipt-preview img{display:block;width:100%;height:auto;max-height:480px;object-fit:contain;margin:10px 0;border-radius:8px}
+.usage-meters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.usage-meters label{display:block;margin-bottom:8px;font-weight:500}
+.usage-meters progress{display:block;width:100%;height:16px;accent-color:#70A43E}
+.usage-meters .usage-warning{accent-color:#B97A30}
+.usage-meters .usage-danger{accent-color:#b42318}
+@media(max-width:560px){.usage-meters{grid-template-columns:minmax(0,1fr);gap:10px}}
