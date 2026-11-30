@@ -61,7 +61,7 @@
       ADMIN.toast("⚠️ Check the open play hours (end must be after start)."); return;
     }
     var qr = $("setGcashQr").value.trim();
-    if (qr && !/^https:\/\//i.test(qr)) { ADMIN.toast("Use an HTTPS QR image URL."); return; }
+    if (qr && !D.safeQrUrl(qr)) { ADMIN.toast("Use an HTTPS image URL or a local /assets/ image path."); return; }
     var next = Object.assign({}, settings, texts, {
       gcash_qr_url: qr,
       gcash_number: $("setGcashNumber").value.trim(),

@@ -31,7 +31,7 @@
     </nav>
   </div>
 </header>
-<aside id="promoBanner" class="soft-opening-banner" aria-label="Soft opening promotion"><div class="wrap"><span>SOFT OPENING · DECEMBER 1–7, 2026</span><p>Rent a court: ₱150/hour · Open Play: ₱100/person</p><small>Venue hours: 4:00–11:30 PM during promo dates. Open Play: Courts 2 &amp; 3, 6–10 PM. Paddle and ball charges are separate.</small></div></aside>
+<aside id="promoBanner" class="soft-opening-banner" aria-label="Soft opening promotion"><div class="wrap"><span>SOFT OPENING · DECEMBER 1–7, 2026</span><p>Rent a court: ₱150/hour · Open Play: ₱100/person</p><small>Venue hours: 4:00–11:30 PM during promo dates. One court only: Court 1. Open Play 6–10 PM; private rentals outside that session. Paddle and ball charges are separate.</small></div></aside>
 
 <div id="demoBanner" class="demo-banner" hidden>
   🧪 <strong>Demo mode</strong> — Supabase not connected yet, bookings are saved only in this browser. See <strong>README.md</strong> to go live.
@@ -178,11 +178,13 @@
                 <button type="button" class="btn btn-dark btn-sm" id="copyGcashBtn">📋 Copy</button>
               </div>
               <p class="gcash-name">Account name: <strong id="gcashName">DINKS N DRINKS</strong></p>
-              <div id="gcashQrBox" class="payment-qr" hidden>
-                <p><strong>Scan with GCash to pay</strong></p>
+              <details id="gcashQrBox" class="payment-qr" hidden>
+                <summary>Click to view / scan GCash QR code</summary>
                 <img id="gcashQrImage" alt="Business GCash payment QR code">
-                <p class="hint">On the same phone? Save the QR image, then open GCash → Scan QR → Upload. Check the account name and amount before paying.</p>
-              </div>
+                <p id="gcashQrError" class="hint" role="status" hidden>QR image could not load. Please contact the team before paying.</p>
+                <a id="gcashQrDownload" class="btn btn-ghost btn-sm" target="_blank" rel="noopener" download="dinks-drinks-gcash.jpg">Open / save QR image</a>
+                <p class="hint">On the same phone? Save the QR image, then open GCash → Scan QR → Upload. Verify the recipient and amount in GCash before paying. Showing this QR does not reserve your slot or verify payment.</p>
+              </details>
               <p class="gcash-step">2️⃣ Enter the <strong>GCash Reference Number</strong> from your receipt:</p>
               <div class="field">
                 <input type="text" id="gcashRef" placeholder="e.g. 1234 567 891011" inputmode="numeric">

@@ -7,9 +7,16 @@
 - Promo venue hours 16:00–23:30. Existing booking units are whole hours. Last
   full-hour rental is 22:00–23:00; the 23:00–23:30 portion is NOT offered/charged
   as a full hour. Half-hour sales/pricing remain pending owner confirmation.
-- Court1 remains rental; Courts2/3 rental until18:00, Open Play18:00–22:00.
-  Open Play schedule is intentionally retained from the previous instruction;
-  the new venue hours do not silently lengthen the Open Play session.
+- LATEST: owner says only ONE court is usable Dec1–7. Proposed timetable pending
+  owner confirmation: Court1 rental16–18 and22–23; Open Play18–22 on Court1.
+  Private rentals are blocked during that session. Courts2/3 are not bookable.
+  Regular three-court configuration returns Dec8. Do not launch until owner
+  confirms this sharing schedule (same court cannot host both at once).
+- Supplied QR asset is byte-for-byte original, never regenerated/restyled. Native
+  details panel is closed initially; click to view/scan loads it. Open/save link
+  supports same-phone upload. Verify recipient/amount in GCash before real use;
+  account ownership, scannability and automatic payment verification are NOT
+  confirmed by embedding the image. No real payment is used in dry runs.
 - Paddle80 and ball50 are NOT discounted. Ball remains a counter purchase.
 - Date-specific rate notice/slot grid, announcement on Home and Booking.
 - SQL computes date-specific rates/hours; tampered/out-of-window totals rejected.
@@ -30,8 +37,8 @@
    BOOKING_ORIGIN=https://dinksndrinks.vercel.app. Optional RECAPTCHA_MIN_SCORE=0.5.
    Coordinate this change with Edge deployment; old v2 uses a different secret.
 4. In SQL Editor run supabase/updates/20261103_rates_and_promo.sql as one new query.
-   It combines migration010+011 transactionally; do not rerun whole schema.sql.
-   Future Court2/3 evening claims cause a preflight error for staff review, never
+   It combines migration010+011+012 transactionally; do not rerun whole schema.sql.
+   Future Court2/3 evening claims or incompatible promo Court1 claims cause a preflight error for staff review, never
    automatic deletion/cancellation. Existing booking amounts are not rewritten.
 5. Update create-booking/index.ts and email helper. For the Dashboard, index.ts
    imports ./file2.ts (contents from _shared/booking-email.ts). Keep JWT OFF.
@@ -65,7 +72,7 @@ from public.booking_email_outbox order by created_at desc limit 10;
 1. Dec1 and Dec7 selected: court150/Open Play100, 4PM opening, displayed closing
    11:30PM, last rental22–23. Before4PM and23–24 rejected in frontend AND SQL.
 2. Nov30/Dec8: regular250/150 and standard hours; stale promo/regular totals fail.
-3. Promo Open Play: Courts2/3,18–22, pax*100; Court1 rental separate; paddle80 extra.
+3. Promo Open Play: Court1,18–22, pax*100; private Court1 rentals blocked then; paddle80 extra.
 4. Live v3 action/score/domain verification succeeds for a genuine test and rejects
    absent/invalid/expired/wrong-action tokens without creating a booking.
 5. New OTC reference -> received email -> admin confirmed -> second email. Verify
@@ -74,3 +81,19 @@ from public.booking_email_outbox order by created_at desc limit 10;
 
 Modified files and full sources are in the PR; no static-host API routes or new
 website build dependencies. Test-only PGlite/TypeScript remain outside repository.
+
+## Owner links
+Admin: https://dinksndrinks.vercel.app/dinteams/login (approved Google only).
+Booking: https://dinksndrinks.vercel.app/booking
+Public nicknames/schedule: https://dinksndrinks.vercel.app/courts
+Approved users: lopezeden1101@gmail.com, dcchamie25@gmail.com,
+rplopez.cpa@gmail.com (Google OAuth Testing also requires them as test users).
+Do not expose credentials or request passwords/verification codes.
+
+## Dry-run status
+Code/mock tests pass, but not ready for a verified deployed end-to-end dry run
+until v3 keys, combined SQL, Edge/helper and website rollout complete. Fresh OTC
+test must appear in admin, conflict check must reject a second booking, confirm
+must appear as public nickname only, and received+confirmed emails must arrive.
+Recheck promo dates/both endpoints/Dec8 and reveal QR without making payment.
+No prepayment hold or automatic payment-provider verification is implemented.

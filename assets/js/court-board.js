@@ -32,7 +32,7 @@
       header.appendChild(element("h2", "", "Court " + court));
       header.appendChild(element("span", "court-badge", status));
       card.appendChild(header);
-      if (court === 2 || court === 3) {
+      if (D.openPlayCourt ? D.openPlayCourt(settings, court) : court === 2 || court === 3) {
         var allocation = element("p", "court-allocation", "Open Play · " + D.hourShort(settings.open_hour == null ? 18 : settings.open_hour) + "–" + D.hourShort(settings.close_hour == null ? 22 : settings.close_hour));
         card.appendChild(allocation);
       }
@@ -83,7 +83,7 @@
       return values[0].rpc("court_board", { p_date: date }).then(function (res) {
         if (res.error) throw new Error("Court schedule unavailable. Please try Refresh or contact staff.");
         if (request !== version) return;
-        render(res.data || [], values[1]);
+        render(res.data || [], D.settingsForDate(values[1], date));
         $("boardStatus").textContent = "Updated " + new Intl.DateTimeFormat("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" }).format(new Date()) + " · Schedule for " + date + ".";
       });
     }).catch(function (error) {
