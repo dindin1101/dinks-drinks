@@ -45,12 +45,12 @@
         <div class="customer-lock-panel"><div class="customer-lock" id="customerLockIcon" aria-hidden="true">🔒</div><p>BOOKING ACCESS</p><span id="customerLockStatus">Sign in to continue</span></div>
         <div class="customer-auth-content">
           <div class="customer-auth-brand"><img src="assets/img/logo.png" width="72" height="72" alt="Dinks &amp; Drinks logo"><h2 id="customerAuthTitle">Dinks &amp; Drinks<br><small>Pickleball Zone</small></h2></div>
-          <p>Sign in with Google to book your game and use your account email for booking updates.</p>
+          <p>Sign in with Google to securely book your game and receive booking updates at your Google account email.</p>
           <button type="button" id="customerGoogleBtn" class="btn customer-google-btn" disabled><span aria-hidden="true">G</span> Sign in with Google</button>
           <p id="customerAuthStatus" role="status" aria-live="polite">Checking your session…</p>
           <button type="button" id="customerContinueBtn" class="btn btn-lime btn-block" hidden>Continue to booking</button>
           <button type="button" id="customerSwitchBtn" class="customer-switch" hidden>Use another Google account</button>
-          <p class="hint">Google sign-in confirms account access. It does not verify payment or grant admin access.</p>
+          <p class="hint">Signing in does not reserve a slot or verify payment.</p>
         </div>
       </section>
       <p id="customerAccountBar" class="hint" hidden><span id="customerAccountEmail"></span> · <button type="button" id="customerChangeAccount" class="customer-switch">Change account</button></p>
@@ -271,6 +271,7 @@
 </main>
 
 <footer class="site-footer">
+  <p class="wrap"><a href="/privacy">Privacy Policy</a> · <a href="/terms">Booking Terms</a></p>
   <div class="wrap footer-in">
     <div class="brand">
       <img src="assets/img/logo.png" alt="" width="38" height="38">
@@ -282,6 +283,16 @@
     <p class="foot-small">Dink responsibly. 🥤 · <a href="dinteams/login.html">Team Login</a></p>
   </div>
 </footer>
+
+<dialog id="paymentReadyDialog" class="booking-notice" aria-labelledby="paymentReadyTitle" aria-describedby="paymentReadyDescription">
+  <h2 id="paymentReadyTitle">Get ready to pay 📱</h2>
+  <p id="paymentReadyDescription">Before reserving, make sure your GCash app is ready, you have enough balance, and your internet connection is stable.</p>
+  <ul><li>After we successfully reserve your selection, you have <strong>3 minutes</strong> to pay, enter your receipt details and upload proof.</li><li>Keep this booking tab open so you can return after using GCash.</li></ul>
+  <p class="hint">No timer has started yet. Your slot is not reserved while you prepare; availability will be checked when you continue. Do not pay until your hold is confirmed and payment instructions appear.</p>
+  <p class="hint">Already paid? Contact our team before making another payment.</p>
+  <button type="button" id="paymentReadyConfirm" class="btn btn-lime">I’m ready—reserve my slot</button>
+  <button type="button" id="paymentReadyBack" class="btn btn-ghost">Not yet—let me prepare</button>
+</dialog>
 
 <script src="assets/js/config.js"></script>
 <script src="assets/js/common.js"></script>

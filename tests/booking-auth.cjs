@@ -9,7 +9,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
   vm.runInNewContext(source,{window,document:{getElementById:$},location:{origin:'https://venue.example',search:'?paddles=1'},Promise});
   const result=window.DND_CUSTOMER_AUTH.requireCustomer();await new Promise(r=>setImmediate(r));return {nodes,$,result,oauth:()=>oauth};
  }
- let state=await setup(null);assert.match(state.nodes.customerAuthStatus.textContent,/Sign in with Google/);assert.equal(state.nodes.customerContinueBtn.hidden,true);
+ let state=await setup(null);assert.match(state.nodes.customerAuthStatus.textContent,/Use your Google account to continue/);assert.equal(state.nodes.customerContinueBtn.hidden,true);
  await state.nodes.customerGoogleBtn.events.click();assert.equal(state.oauth().options.redirectTo,'https://venue.example/booking?paddles=1');
  state=await setup({email:'customer@example.com',email_confirmed_at:'2026-01-01',app_metadata:{provider:'google'}});
  assert.equal(state.nodes.customerContinueBtn.hidden,false);state.nodes.customerContinueBtn.events.click();assert.equal((await state.result).email,'customer@example.com');assert.equal(state.nodes.bookingApp.hidden,false);
