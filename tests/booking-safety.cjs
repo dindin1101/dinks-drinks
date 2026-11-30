@@ -21,6 +21,9 @@ const assert = require('node:assert/strict');
   await db.exec(promoUpdate);
   await db.exec(promoUpdate);
   await db.exec(fs.readFileSync('supabase/updates/20261103_cancellation_reason.sql','utf8'));
+  const complete = fs.readFileSync('supabase/updates/20261103_complete_existing_site_update.sql','utf8');
+  await db.exec(complete);
+  await db.exec(complete);
   let seq = 0;
   function booking(extra = {}) {
     seq++;
