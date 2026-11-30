@@ -42,6 +42,9 @@ Deno.serve(async (req: Request) => {
     const user = identity?.user;
     if (authError || !user || !user.email || !user.email_confirmed_at || user.app_metadata?.provider !== "google") return reply(401, "Sign in with Google before booking", "SIGN_IN_REQUIRED");
     row.customer_email = user.email.trim().toLowerCase();
+    row.booker_id = user.id;
+    if (typeof b.payment_hold_id !== "string" || !/^[0-9a-f-]{36}$/i.test(b.payment_hold_id)) return reply(409, "Reserve your slot before making payment", "HOLD_REQUIRED");
+    row.payment_hold_id = b.payment_hold_id;
     if (!/^09\d{9}$/.test(b.mobile)) return reply(400, "Mobile number must be 11 digits starting with 09");
     let proofPath: string | null = null;
     if (b.payment_method === "gcash") {
@@ -62,6 +65,7 @@ Deno.serve(async (req: Request) => {
     const { error } = await db.from("bookings").insert(row);
     if (error && proofPath) await db.storage.from("payment-proofs").remove([proofPath]);
     if (error) {
+      if (error.message.includes("HOLD_")) return reply(409, "Your payment hold expired or changed. Do not pay again if already paid; contact our team with your receipt and hold reference.", "HOLD_EXPIRED");
       if (error.message.includes("SLOT_UNAVAILABLE")) return reply(409, "That court slot was just booked. Choose another slot. If you already paid, contact us with your GCash reference before paying again.", "SLOT_UNAVAILABLE");
       if (error.message.includes("OPENPLAY_FULL")) return reply(409, "Open Play has just filled up. Choose another session. If you already paid, contact us with your GCash reference.", "OPENPLAY_FULL");
       if (error.message.includes("BOOKING_RATE_LIMIT")) return reply(429, "Too many recent bookings for this email or mobile. Please contact the team.", "BOOKING_RATE_LIMIT");

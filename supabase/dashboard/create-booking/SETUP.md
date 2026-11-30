@@ -1,3 +1,5 @@
+> Latest rollout: see PAYMENT-HOLD-ROLLOUT.md. New bookings now require a server-issued 3-minute payment hold; deploy pending SQL, function and frontend together. Earlier no-hold notes below are historical.
+
 # Dashboard: one-file create-booking
 
 The adjacent index.ts is COMPLETE: endpoint plus email helper. Copy the ENTIRE file into the existing Supabase Edge Function create-booking / index.ts. No file2.ts or import edits are required. Existing file2.ts can remain unused. Do not paste this Markdown file into the editor.

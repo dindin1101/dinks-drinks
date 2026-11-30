@@ -1,3 +1,5 @@
+> Latest rollout: see PAYMENT-HOLD-ROLLOUT.md. New bookings now require a server-issued 3-minute payment hold; deploy pending SQL, function and frontend together. Earlier no-hold notes below are historical.
+
 # Customer Google booking rollout
 
 Owner chose Google-only customer sign-in before the booking form. This is separate from the approved Google ADMIN allowlist. Any verified Google customer may book; this does NOT grant admin or receipt-reading permissions. No customer password/OTP service is introduced. Demo mode remains explicit and local only when Supabase is not configured; connection failure with live configuration is not treated as demo.

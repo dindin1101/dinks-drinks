@@ -90,14 +90,15 @@
           <div class="panel" id="courtPanel">
             <h3 class="panel-title"><span class="pstep">3</span> Pick your court &amp; time</h3>
             <p id="courtRateNotice" class="selected-rate-notice" role="status"></p>
-            <p id="courtHoursHint" class="hint">Court 1: 5 AM–midnight. Courts 2 &amp; 3: rental before 6 PM; Open Play 6–11:00 PM. Tap a green slot to select it. You can pick multiple hours — even on different courts.</p>
+            <p id="courtHoursHint" class="hint">Rental courts close at 11 PM; the last slot is 10–11 PM. Court 2 Open Play ends at 11 PM. Tap a green slot to select it. You can pick multiple hours — even on different courts.</p>
             <div class="legend">
               <span><i class="lg lg-free"></i> Available</span>
               <span><i class="lg lg-sel"></i> Selected</span>
               <span><i class="lg lg-booked"></i> Booked</span>
               <span><i class="lg lg-past"></i> Past</span>
               <span><i class="lg lg-openplay"></i> Open Play</span>
-              <span><i class="lg lg-past"></i> Coming soon</span>
+              <span id="comingSoonLegend"><i class="lg lg-past"></i> Coming soon</span>
+              <span><i class="lg lg-held"></i> Temporarily held</span>
             </div>
             <div id="slotGrid" class="slot-grid" aria-live="polite"></div>
             <p id="slotMsg" class="hint warn" hidden></p>
@@ -179,8 +180,15 @@
             </div>
 
             <p class="hint"><strong>GCash cancellation policy:</strong> Customer-requested cancellations after verified GCash payment are non-refundable, subject to applicable consumer rights. Contact the team for booking concerns. For venue cancellations, duplicate payments or payment without a secured slot, contact us to arrange an appropriate refund or an agreed reschedule. Please check your date, schedule and total before paying.</p>
-            <p class="hint"><strong>Payment reminder:</strong> a slot is not reserved until your booking is successfully saved. If a slot becomes unavailable after you pay, contact us with your GCash reference and receipt—do not pay again.</p>
-            <div id="gcashBox" class="gcash-box">
+            <p class="hint"><strong>Payment reminder:</strong> a temporary hold lasts 3 minutes. Submit your receipt before it expires to save a pending booking. If a slot becomes unavailable after you pay, contact us with your GCash reference and receipt—do not pay again.</p>
+            <div class="payment-hold-panel">
+              <button type="button" id="reservePaymentBtn" class="btn btn-lime btn-block">Reserve slot &amp; proceed to payment</button>
+              <p id="paymentHoldStatus" class="hint" role="status" aria-live="polite">Complete your details and select a slot first. Payment instructions appear only after the server reserves your selection for 3 minutes.</p>
+              <p id="paymentHoldClock" class="hold-clock" hidden></p>
+              <p id="paymentHoldRef" class="hint" hidden></p>
+              <button type="button" id="releasePaymentBtn" class="btn btn-ghost btn-sm" hidden>Release hold (only if unpaid)</button>
+            </div>
+            <div id="gcashBox" class="gcash-box" hidden>
               <p class="gcash-step">1️⃣ Open GCash and send <strong id="gcashAmount">₱0</strong> to:</p>
               <div class="gcash-num-row">
                 <span class="gcash-num" id="gcashNumber">09XX XXX XXXX</span>
@@ -214,7 +222,7 @@
                 <p id="proofStatus" class="hint" role="status"></p>
                 <img id="proofPreview" class="proof-preview" alt="Selected payment receipt" hidden>
               </div>
-              <p class="hint">Your slot is reserved only after your booking is successfully saved, and confirmed once we verify your payment. Please keep your GCash receipt/screenshot.</p>
+              <p class="hint">Your temporary hold becomes a pending reservation only after your booking is successfully saved. Payment is confirmed only after our team verifies it. Please keep your GCash receipt/screenshot.</p>
             </div>
           </div>
 
@@ -279,6 +287,7 @@
 <script src="assets/js/common.js"></script>
 <script src="assets/js/booking-security.js"></script>
 <script src="assets/js/booking-auth.js"></script>
+<script src="assets/js/booking-holds.js"></script>
 <script src="assets/js/app.js"></script>
 </body>
 </html>

@@ -12,6 +12,7 @@ const assert = require('node:assert/strict');
     create table storage.buckets(id text primary key,name text,public boolean,file_size_limit bigint,allowed_mime_types text[]);
     create table storage.objects(id uuid,bucket_id text);`);
   await db.exec(fs.readFileSync('supabase/schema.sql','utf8'));
+  await db.exec("update public.settings set value='false' where key='payment_holds_enabled'");
   // Owner copy/paste bundle is safe to apply/reapply on an existing installation.
   const update=fs.readFileSync('supabase/updates/20261103_existing_site_update.sql','utf8');
   await db.exec(update);
@@ -25,6 +26,7 @@ const assert = require('node:assert/strict');
   await db.exec(complete);
   await db.exec(complete);
   await db.exec(fs.readFileSync('supabase/updates/20261103_three_courts_dec8.sql','utf8'));
+  await db.exec("update public.settings set value='23' where key='court_close_hour'");
   let seq = 0;
   function booking(extra = {}) {
     seq++;
@@ -111,8 +113,8 @@ const assert = require('node:assert/strict');
   console.log('PASS: maximum two email jobs per booking across cancellation and repeated status toggles');
   await fails(()=>insert(booking({slots:[{court:2,hour:18}]})),'BOOKING_INVALID');
   await insert(booking({slots:[{court:3,hour:22}]}));
-  await insert(booking({slots:[{court:1,hour:23}],customer_name:'mARY jANE',public_nickname:'tEAM sMASH',rent_paddle:true,paddle_qty:1,paddle_amount:80,total_amount:330}));
-  const named=(await db.query("select customer_name,public_nickname,end_hour from public.bookings where public_nickname='Team Smash' and end_hour=24")).rows[0];
+  await insert(booking({slots:[{court:1,hour:22}],customer_name:'mARY jANE',public_nickname:'tEAM sMASH',rent_paddle:true,paddle_qty:1,paddle_amount:80,total_amount:330}));
+  const named=(await db.query("select customer_name,public_nickname,end_hour from public.bookings where public_nickname='Team Smash' and end_hour=23")).rows[0];
   assert.equal(named.customer_name,'Mary Jane');
   await insert(booking({slots:[{court:1,hour:5}]}));
   await insert(booking({slots:[{court:3,hour:17}]}));

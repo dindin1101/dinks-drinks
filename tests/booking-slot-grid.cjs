@@ -18,3 +18,5 @@ html=render('2026-12-08');assert(cell(html,'1-5').includes('₱250.00'));assert(
 console.log('PASS: Dec1–7 promo grid150, Dec8 regular250, Court2 Open Play, visible disabled Court3 Coming soon, no slot crosses closing');
 
 assert(!html.includes('Coming soon'));assert(!cell(html,'3-20').includes(' disabled'));assert(!cell(html,'1-20').includes(' disabled'));assert(cell(html,'2-20').includes(' disabled'));assert(cell(html,'2-5').includes(' disabled'));
+
+assert(!html.includes('data-key="1-23"'));assert(!html.includes('data-key="3-23"'));

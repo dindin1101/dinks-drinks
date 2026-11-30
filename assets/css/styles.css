@@ -436,3 +436,7 @@ body.nav-open .admin-side{transform:none}
 .customer-auth.is-verified .customer-lock{color:#9CC93E;font-size:80px}
 .customer-auth[hidden]{display:none}
 @media(max-width:640px){.customer-auth{grid-template-columns:1fr;padding:20px;gap:22px}.customer-lock-panel{min-height:170px;padding:18px}.customer-lock{width:80px;height:80px;font-size:42px;margin-bottom:8px}.customer-lock-panel p{margin:4px}.customer-auth-brand h2{font-size:1.3rem}}
+.payment-hold-panel{padding:16px;border:1px solid #9cc93e;border-radius:12px;background:#f2f8e8;margin:16px 0}
+.hold-clock{font-size:1.3rem;font-weight:500;color:#1f3a57;font-variant-numeric:tabular-nums}
+.slot-btn.is-held{background:#fff3cd;color:#674b11;cursor:not-allowed;border-style:dashed}
+.lg-held{background:#fff3cd;border:1px dashed #b88c24}

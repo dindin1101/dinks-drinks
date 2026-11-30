@@ -26,7 +26,7 @@
     gcash_name: "Dinks & Drinks Pickleball Zone", // VERIFY exact GCash account name in Admin!
     courts: 2,
     court_open_hour: 5,                     // 5:00 AM — court rentals start
-    court_close_hour: 24,                   // Court 1 ends at midnight
+    court_close_hour: 23,                   // Rental closes 11 PM; last whole-hour slot10–11 PM
     open_hour: 18,                          // 6:00 PM — open play start
     close_hour: 23,                         // Open Play ends 11:00 PM
     courts_ready_from: "2026-12-08", courts_ready_count: 3,
@@ -304,6 +304,7 @@
         payment_method: booking.payment_method,
         gcash_ref: booking.gcash_ref,
         payment_reported_at: booking.payment_reported_at || null,
+        payment_hold_id: booking.payment_hold_id || null,
         status: "pending",
         notes: booking.notes
       };

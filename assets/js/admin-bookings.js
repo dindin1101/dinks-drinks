@@ -99,11 +99,7 @@
       }
       if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { setStatus(b.id, "confirmed"); });
       if (b.status !== "cancelled") addBtn(b.status === "pending" ? "❌ Reject" : "❌ Cancel", "btn-dark", function () {
-        var reason = window.prompt("Reason for rejecting/cancelling " + b.booking_ref + " (customer-visible; 5–500 characters). The slot will be released. If two email jobs already exist, contact the customer directly.");
-        if (reason === null) return;
-        reason = reason.trim();
-        if (reason.length < 5 || reason.length > 500) { ADMIN.toast("Enter a reason of 5–500 characters."); return; }
-        setStatus(b.id, "cancelled", reason);
+        openRejection(b);
       });
       if (b.payment_proof_path) addBtn("🧾 View receipt", "btn-dark", function () {
         D.getSupabase().then(function (sb) {
@@ -131,6 +127,36 @@
       box.appendChild(card);
     });
     renderStats();
+  }
+
+  function openRejection(booking) {
+    var existing = $("rejectionDialog");
+    if (existing) existing.remove();
+    var modal = document.createElement("dialog");
+    modal.id = "rejectionDialog"; modal.className = "booking-notice";
+    modal.setAttribute("aria-labelledby", "rejectionTitle");
+    modal.innerHTML = '<h2 id="rejectionTitle">Reject / cancel booking</h2><p id="rejectionReference"></p>' +
+      '<div class="field"><label for="rejectionChoice">Rejection reason</label><select id="rejectionChoice"><option value="proof">Missing / unreadable proof of payment</option><option value="taken">Time slot unavailable</option><option value="other">Other reason</option></select></div>' +
+      '<div class="field"><label for="rejectionText">Customer-visible explanation</label><textarea id="rejectionText" rows="5" maxlength="380"></textarea></div>' +
+      '<p class="hint">If you have already paid, please contact our team before making another payment.</p>' +
+      '<p class="hint">Releases this booking. At most 2 email jobs per reference; if the limit is used, contact the customer directly. Cancellation does not mean a refund has been processed.</p>' +
+      '<button type="button" id="rejectionSave" class="btn btn-dark">Save rejection / cancellation</button><button type="button" id="rejectionBack" class="btn btn-ghost">Go back</button>';
+    document.body.appendChild(modal);
+    $("rejectionReference").textContent = booking.booking_ref;
+    var reasons = {
+      proof: "We could not verify your proof of payment. Please contact our team with a clear GCash receipt showing the amount and reference number.",
+      taken: "Your requested time slot is unavailable. Please contact our team if you have already paid before choosing or paying for another slot.", other: ""
+    };
+    function fill() { $("rejectionText").value = reasons[$("rejectionChoice").value]; }
+    fill(); $("rejectionChoice").addEventListener("change", fill);
+    $("rejectionBack").addEventListener("click", function () { modal.close(); });
+    $("rejectionSave").addEventListener("click", function () {
+      var reason = $("rejectionText").value.trim();
+      if (reason.length < 5 || reason.length > 380) { ADMIN.toast("Enter an explanation of 5–380 characters."); return; }
+      reason += "\n\nIf you have already paid, please contact our team before making another payment.";
+      modal.close(); setStatus(booking.id, "cancelled", reason);
+    });
+    modal.showModal();
   }
 
   function setStatus(id, status, reason) {
