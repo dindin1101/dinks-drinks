@@ -13,13 +13,13 @@ console.log('PASS: requested rates, two-decimal prices, local Nov. 03, 2026 form
 for(const date of ['2026-12-01','2026-12-07']) {
  const s=D.settingsForDate(D.DEFAULT_SETTINGS,date);
  assert.equal(s.court_rate,150);assert.equal(s.openplay_rate,100);
- assert.equal(s.court_open_hour,16);assert.equal(s.court_close_hour,23.5);
+ assert.equal(s.court_open_hour,16);assert.equal(s.court_close_hour,23);
  assert.equal(s.openplay_sessions[0].start_hour,18);
 }
 for(const date of ['2026-11-30','2026-12-08']) assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,date).court_rate,250);
-assert.equal(D.hourLabel(23.5),'11:30 PM');
+assert.equal(D.hourLabel(23),'11:00 PM');
 assert.equal(D.DEFAULT_SETTINGS.court_rate,250);
-console.log('PASS: date-aware promo settings, inclusive boundaries, regular-rate restoration and 11:30 PM label');
+console.log('PASS: date-aware promo settings, inclusive boundaries, regular-rate restoration and 11:00 PM label');
 
 const promo=D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-01');
 assert.equal(promo.courts,2);assert(!D.openPlayCourt(promo,1));assert(D.openPlayCourt(promo,2));
@@ -29,6 +29,6 @@ assert(D.safeQrUrl('/assets/img/gcash-payment-qr.jpg'));assert(D.safeQrUrl('http
 assert(!D.safeQrUrl('javascript:alert(1)'));assert(!D.safeQrUrl('//evil.example/qr.png'));
 console.log('PASS: two promo courts, distinct allocation, Dec8 two ready courts and safe QR paths');
 
-assert.equal(D.DEFAULT_SETTINGS.openplay_sessions[0].end_hour,23.5);
-assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-01').close_hour,23.5);
-console.log('PASS: Court2 Open Play closing23:30 retained on promo and regular dates');
+assert.equal(D.DEFAULT_SETTINGS.openplay_sessions[0].end_hour,23);
+assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-01').close_hour,23);
+console.log('PASS: Court2 Open Play closing23:00 retained on promo and regular dates');

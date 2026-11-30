@@ -38,8 +38,8 @@
     if ([promo.promo_court_rate, promo.promo_openplay_rate].some(function (n) { return !isFinite(n) || n <= 0 || n > 1000000 || n % 1 !== 0; })) {
       ADMIN.toast("Enter promo rates greater than zero, in whole pesos."); return null;
     }
-    if (!(promo.promo_open_hour >= 0 && promo.promo_open_hour % 1 === 0 && promo.promo_close_hour > promo.promo_open_hour && promo.promo_close_hour <= 24 && promo.promo_close_hour * 2 % 1 === 0)) {
-      ADMIN.toast("Check promo venue hours. Opening must be a whole hour; closing may use .5 for half past."); return null;
+    if (!(promo.promo_open_hour >= 0 && promo.promo_open_hour % 1 === 0 && promo.promo_close_hour > promo.promo_open_hour && promo.promo_close_hour <= 24 && promo.promo_close_hour % 1 === 0)) {
+      ADMIN.toast("Check promo venue hours. Use whole-hour opening and closing times."); return null;
     }
     if (promo.promo_enabled && (openH < promo.promo_open_hour || closeH > promo.promo_close_hour)) {
       ADMIN.toast("Open Play session times must fit within the promo venue hours."); return null;

@@ -1,5 +1,5 @@
 begin;
--- Latest existing-site rollout:010+011+013+014 (skip obsolete012).
+-- Latest existing-site rollout:010+011+013+014+015 (skip obsolete012).
 
 -- 202611030010_court_rates_and_hours.sql
 -- Owner-requested rates and court allocation. Apply before website/Edge update.
@@ -574,5 +574,12 @@ begin
 end;
 $$;
 
+
+-- Final owner decision: whole-hour closing at 11 PM.
+insert into public.settings(key,value) values
+ ('close_hour','23'::jsonb),
+ ('promo_close_hour','23'::jsonb),
+ ('openplay_sessions','[{"id":"openplay","label":"Open Play","start_hour":18,"end_hour":23}]'::jsonb)
+on conflict(key) do update set value=excluded.value;
 
 commit;

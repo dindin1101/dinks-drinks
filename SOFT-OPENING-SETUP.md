@@ -4,11 +4,11 @@
 - Promo selected by BOOKING/PLAY date, not date of payment/submission.
 - Court PHP150 per court/hour; Open Play PHP100 per player/session. Regular
   rates automatically return for December8 onward (court250, Open Play150).
-- Promo venue hours 16:00–23:30. Existing booking units are whole hours. Last
-  full-hour rental is 22:00–23:00; the 23:00–23:30 portion is NOT offered/charged
+- Promo venue hours 16:00–23:00. Existing booking units are whole hours. Last
+  full-hour rental is 22:00–23:00; the 23:00–23:00 portion is NOT offered/charged
   as a full hour. Half-hour sales/pricing remain pending owner confirmation.
 - LATEST owner correction: TWO courts are ready. Court1 is private rental
-  throughout the bookable venue hours; Court2 is Open Play18–23:30, never private
+  throughout the bookable venue hours; Court2 is Open Play18–23:00, never private
   rental during promo. No sharing/time split is needed on Court1. Court3 is
   unavailable until owner marks it ready (not automatically reopened Dec8).
   December8 restores regular rates/hours, NOT an unconfirmed third court.
@@ -35,7 +35,7 @@
 3. Resolve the Supabase login connection incident first: check project Overview
    for Paused/Restoring; if healthy inspect browser HTTP/DNS/network failure.
 4. In SQL Editor run supabase/updates/20261103_rates_and_promo.sql as one new query.
-   It combines migration010+011+013+014 transactionally; do not rerun whole schema.sql.
+   It combines migration010+011+013+014+015 transactionally; do not rerun whole schema.sql.
    Future Court2/3 evening claims or promo rentals outside Court1 cause a preflight error for staff review, never
    automatic deletion/cancellation. Existing booking amounts are not rewritten.
 5. Update create-booking/index.ts and email helper. For the Dashboard, index.ts
@@ -69,9 +69,9 @@ from public.booking_email_outbox order by created_at desc limit 10;
 
 ## Five deployment acceptance tests
 1. Dec1 and Dec7 selected: court150/Open Play100, 4PM opening, displayed closing
-   11:30PM, last rental22–23. Before4PM and23–24 rejected in frontend AND SQL.
+   11:00PM, last rental22–23. Before4PM and23–24 rejected in frontend AND SQL.
 2. Nov30/Dec8: regular250/150 and standard hours; stale promo/regular totals fail.
-3. Promo Open Play: Court2,18–23:30, pax*100; simultaneous Court1 rental allowed; paddle80 extra.
+3. Promo Open Play: Court2,18–23:00, pax*100; simultaneous Court1 rental allowed; paddle80 extra.
 4. No CAPTCHA checkbox/script/token required. Blank honeypot submits; filled or
    missing honeypot and invalid prices/conflicts/capacity remain rejected.
 5. New OTC reference -> received email -> admin confirmed -> second email. Verify
@@ -102,15 +102,14 @@ combined SQL intentionally skips012 so an otherwise-valid Court1 evening rental
 does not fail an obsolete preflight. Do not apply012 separately for this rollout.
 
 ## Latest closing-time correction and login incident
-Court2 Open Play now ends23:30 on promo AND regular dates. Start stays18:00
-until owner explicitly changes it. Migration014 changes bookings.end_hour to
-numeric (half-hour granularity), recreates ONLY the same minimal availability
-view with existing public grants, and retains integer court rental slot claims.
-Booking prices/Open Play capacity stay session-based; per-hour paddles correctly
-use5.5 hours if enabled. Existing bookings retain their recorded end times.
-Update Apps Script to the newest handler BEFORE accepting 23:30 bookings: the
-old handler rejects non-integer end hours. New handler formats 11:30 PM exactly.
-No imaginary midnight extension or full-hour rounding is used for Open Play.
+Owner chose whole-hour closing: Court2 Open Play now ends23:00 on promo AND
+regular dates; start remains18:00. December1–7 venue hours are16:00–23:00.
+Migration015 supersedes the previous11:30PM settings without rewriting bookings.
+Migration014's numeric column remains backward-compatible with older records.
+The rollout bundle includes015 last. Prices/capacity stay session-based; per-hour
+paddles use the actual session duration (5 hours for18–23). Existing bookings
+retain their recorded end times and totals. Deploy the latest Apps Script as
+part of the rollout; its formatter supports both existing and new end times.
 
 Login screenshot shows a failure in the public /auth/v1/settings preflight,
 before OAuth. It does not identify cause by itself. Owner must check Supabase
