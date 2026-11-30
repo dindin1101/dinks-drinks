@@ -37,7 +37,7 @@
     if (!$("homePromoNotice")) return;
     var base = state.baseSettings || state.settings;
     var show = !!base.promo_enabled && D.isoDate(new Date()) <= base.promo_end;
-    var s = show ? D.settingsForDate(base, base.promo_start) : base;
+    var s = show ? D.settingsForDate(base, base.promo_start) : D.settingsForDate(base, D.isoDate(new Date()));
     var period = D.friendlyDate(base.promo_start) + " – " + D.friendlyDate(base.promo_end);
     $("homePromoNotice").hidden = !show;
     $("homePromoNotice").textContent = "Special promo · " + period + " · By play date. Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ".";
@@ -48,6 +48,7 @@
     $("rateOpen").textContent = D.peso(s.openplay_rate);
     $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
+    $("heroCourts").textContent = s.courts + " ready courts";
     $("homeCourtAllocation").textContent = "Court 1 rental" + (Number(s.courts) < 3 ? " · Court 3 Coming soon" : "");
     $("homeCourtHours").textContent = D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + " · Full-hour slots";
     $("homeOpenHours").textContent = "Court 2 · " + D.hourLabel(s.open_hour) + "–" + D.hourLabel(s.close_hour);
@@ -72,7 +73,7 @@
     if ($("rateOpen")) $("rateOpen").textContent = D.peso(s.openplay_rate);
     if ($("paddlePriceUnit")) $("paddlePriceUnit").textContent = s.paddle_per === "hour" ? " / paddle / hour" : " / paddle / booking";
     if ($("courtHoursHint")) $("courtHoursHint").textContent = s.promo_active ? "December 1–7: Court 1 rental 4–11 PM (full-hour slots); Court 2 Open Play 6–11:00 PM; Court 3 unavailable. Venue closes 11:00 PM. Full-hour rentals only." : "Court 1: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Courts 2 & 3: rental before 6 PM; Open Play 6–11:00 PM. Full-hour rentals only.";
-    if ($("courtRateNotice")) $("courtRateNotice").textContent = s.promo_active ? "Special rate · Dec. 01–07, 2026: " + D.peso(s.court_rate) + "/court/hour. Court 1 rental · Court 2 Open Play · Court 3 coming soon." : "Rental rate for " + D.friendlyDate(state.date) + ": " + D.peso(s.court_rate) + "/court/hour. Court 3 is coming soon.";
+    if ($("courtRateNotice")) $("courtRateNotice").textContent = s.promo_active ? "Special rate · Dec. 01–07, 2026: " + D.peso(s.court_rate) + "/court/hour. Court 1 rental · Court 2 Open Play · Court 3 coming soon." : "Rental rate for " + D.friendlyDate(state.date) + ": " + D.peso(s.court_rate) + "/court/hour." + (Number(s.courts) < 3 ? " Court 3 is coming soon." : " All 3 courts are ready; Courts 2 & 3 host Open Play during session hours.");
     if ($("rateBall")) $("rateBall").textContent = D.peso(s.ball_rate);
     if ($("bookingBallRate")) $("bookingBallRate").textContent = D.peso(s.ball_rate);
     if ($("ratePaddle")) $("ratePaddle").textContent = D.peso(s.paddle_rate);

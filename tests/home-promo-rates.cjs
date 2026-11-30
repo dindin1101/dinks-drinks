@@ -4,7 +4,7 @@ vm.runInNewContext(fs.readFileSync('assets/js/common.js','utf8'),context);
 const D=context.window.DND;
 const source=fs.readFileSync('assets/js/app.js','utf8');
 const fn=source.slice(source.indexOf('  function applyHomeRates()'),source.indexOf('  /* ---------- static texts'));
-const ids=['homePromoNotice','homeCourtRegular','homeOpenRegular','rateCourt','rateOpen','chipCourtRate','chipOpenRate','homeCourtAllocation','homeCourtHours','homeOpenHours','chipCourtHours','chipOpenHours','promoBanner'];
+const ids=['heroCourts','homePromoNotice','homeCourtRegular','homeOpenRegular','rateCourt','rateOpen','chipCourtRate','chipOpenRate','homeCourtAllocation','homeCourtHours','homeOpenHours','chipCourtHours','chipOpenHours','promoBanner'];
 const nodes=Object.fromEntries(ids.map(id=>[id,{textContent:'',hidden:false,querySelector(){return this;}}]));
 let today='2026-11-30';
 const api=Object.assign({},D,{isoDate:()=>today});

@@ -29,6 +29,7 @@
     court_close_hour: 24,                   // Court 1 ends at midnight
     open_hour: 18,                          // 6:00 PM — open play start
     close_hour: 23,                         // Open Play ends 11:00 PM
+    courts_ready_from: "2026-12-08", courts_ready_count: 3,
     promo_enabled: true,
     promo_start: "2026-12-01", promo_end: "2026-12-07",
     promo_court_rate: 150, promo_openplay_rate: 100,
@@ -75,6 +76,7 @@
       s.court_open_hour = Number(s.promo_open_hour);
       s.court_close_hour = Number(s.promo_close_hour);
     }
+    if (s.courts_ready_from && date >= s.courts_ready_from) s.courts = Number(s.courts_ready_count || 3);
     return s;
   }
   function openPlayCourt(s, court) {

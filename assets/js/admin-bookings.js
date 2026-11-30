@@ -110,12 +110,22 @@
           return sb.storage.from("payment-proofs").createSignedUrl(b.payment_proof_path, 60);
         }).then(function (res) {
           if (res.error || !res.data) throw new Error("Could not open receipt.");
-          // Use a normal link rather than a delayed popup (often blocked on phones).
+          // Show a private preview and link; delayed popups are often blocked on phones.
           var link = document.createElement("a");
           link.href = res.data.signedUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
           link.textContent = "Open receipt (link expires in 60 seconds)";
-          act.appendChild(link);
-        }).catch(function () { ADMIN.toast("Could not load receipt. Please check your login."); });
+          var old = act.querySelector(".receipt-preview");
+          if (old) old.remove();
+          var preview = document.createElement("div");
+          preview.className = "receipt-preview";
+          var image = document.createElement("img");
+          image.alt = "Private payment receipt";
+          image.src = res.data.signedUrl;
+          image.onerror = function () { image.hidden = true; ADMIN.toast("Receipt image could not load or the link expired. Tap View receipt again. If it still fails, check Storage → payment-proofs."); };
+          preview.appendChild(image);
+          preview.appendChild(link);
+          act.appendChild(preview);
+        }).catch(function () { ADMIN.toast("Could not load receipt. Sign in with an approved Google admin; check Storage → payment-proofs and the booking payment_proof_path."); });
       });
       box.appendChild(card);
     });
