@@ -331,17 +331,19 @@
     });
   }
 
-  function adminUpdateStatus(id, status) {
+  function adminUpdateStatus(id, status, reason) {
+    var changes = { status: status };
+    if (status === "cancelled") changes.cancellation_reason = reason;
     return getSupabase().then(function (sb) {
       if (!sb) {
         var list = getDemoBookings().map(function (b) {
-          if (b.id === id) b.status = status;
+          if (b.id === id) Object.assign(b, changes);
           return b;
         });
         setDemoBookings(list);
         return { ok: true };
       }
-      return sb.from("bookings").update({ status: status }).eq("id", id)
+      return sb.from("bookings").update(changes).eq("id", id)
         .then(function (res) {
           if (res.error) return { ok: false, error: res.error };
           // Status is already saved. Email failure must not turn this into a failed update.
