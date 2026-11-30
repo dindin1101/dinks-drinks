@@ -51,7 +51,7 @@
     </div>
 
     <div class="panel">
-      <h3 class="panel-title">Rates</h3>
+      <h3 class="panel-title">Regular rates</h3>
       <p class="hint">New bookings use these rates after saving. Existing bookings keep their recorded amounts. Customers with an older total must refresh before submitting.</p>
       <div class="settings-grid">
         <div class="field"><label for="setCourtRate">🏟️ Court rate (₱ / court / hour)</label><input type="number" id="setCourtRate" min="1" max="1000000" step="1"></div>
@@ -65,6 +65,21 @@
           </select>
         </div>
       </div>
+    </div>
+
+    <div class="panel">
+      <h3 class="panel-title">Special Promo — by play date</h3>
+      <p class="hint">Promo rates and venue hours override regular settings only for the selected play dates (both dates included), not the payment date. Outside this period, regular rates and hours apply automatically. Existing bookings keep their saved totals.</p>
+      <div class="settings-grid">
+        <div class="field"><label for="setPromoEnabled">Promo status</label><select id="setPromoEnabled"><option value="true">Enabled</option><option value="false">Disabled — use regular settings</option></select></div>
+        <div class="field"><label for="setPromoStart">First play date</label><input type="date" id="setPromoStart"></div>
+        <div class="field"><label for="setPromoEnd">Last play date (inclusive)</label><input type="date" id="setPromoEnd"></div>
+        <div class="field"><label for="setPromoCourtRate">Promo court rental (₱ / court / hour)</label><input type="number" id="setPromoCourtRate" min="1" max="1000000" step="1"></div>
+        <div class="field"><label for="setPromoOpenRate">Promo Open Play (₱ / person)</label><input type="number" id="setPromoOpenRate" min="1" max="1000000" step="1"></div>
+        <div class="field"><label for="setPromoOpenHour">Promo venue opens (16 = 4PM)</label><input type="number" id="setPromoOpenHour" min="0" max="23" step="1"></div>
+        <div class="field"><label for="setPromoCloseHour">Promo venue closes (23.5 = 11:30PM)</label><input type="number" id="setPromoCloseHour" min="1" max="24" step="0.5"></div>
+      </div>
+      <p class="hint">Promo allocation: Court 1 rental, Court 2 Open Play, Court 3 Coming soon. Open Play session times are set below and must fit within the promo venue hours. Rental bookings remain whole-hour slots.</p>
     </div>
 
     <div class="panel">
