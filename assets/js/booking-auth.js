@@ -45,7 +45,7 @@
               user = res.data && res.data.user;
               if (res.error || !user || !user.email_confirmed_at || !user.email || (!user.app_metadata || user.app_metadata.provider !== "google")) {
                 user = null;
-                status("Sign in with Google to continue. Any Google customer account can book; admin access stays restricted.");
+                status("Use your Google account to continue. Your email will be filled in automatically when you book.");
                 return;
               }
               $("customerLockIcon").textContent = "✓";

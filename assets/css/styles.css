@@ -446,3 +446,6 @@ body.nav-open .admin-side{transform:none}
 .court-allocation{min-height:38px;display:flex;align-items:center}
 .court-unavailable .court-summary{cursor:default}
 .court-unavailable .court-visual{opacity:.65;filter:grayscale(.5)}
+
+/* Public policies and accessible payment preparation dialog. */
+.legal-page{max-width:860px;padding-top:36px;padding-bottom:48px;line-height:1.8}.legal-page h2{margin-top:28px}.booking-notice{max-width:520px;width:calc(100% - 32px);max-height:85vh;overflow:auto;border:0;border-radius:18px;padding:24px;background:#F7F5EE;color:#11263C;box-sizing:border-box}.booking-notice::backdrop{background:rgba(17,38,60,.7)}.booking-notice .btn{margin:8px 4px 0 0}.booking-notice p,.booking-notice li{line-height:1.6}

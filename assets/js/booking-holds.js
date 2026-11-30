@@ -50,10 +50,22 @@
   window.DND_HOLDS = {
     init: function (getSnapshot, onRefresh, validateDetails, restoreSelection) {
       snapshot = getSnapshot; refresh = onRefresh; validate = validateDetails;
+      var prepared = false;
+      $("paymentReadyConfirm").addEventListener("click", function () {
+        $("paymentReadyDialog").close();
+        prepared = true;
+        $("reservePaymentBtn").click();
+        prepared = false;
+      });
+      $("paymentReadyBack").addEventListener("click", function () { $("paymentReadyDialog").close(); });
       $("reservePaymentBtn").addEventListener("click", function () {
         if (busy || active || !validate()) return;
         var chosen = snapshot();
         if (!chosen || chosen.total <= 0) { $("paymentHoldStatus").textContent = "Select an available slot/session first."; return; }
+        if (!prepared) {
+          $("paymentReadyDialog").showModal();
+          return;
+        }
         var params = Object.assign({}, chosen); delete params.total; delete params.paddle;
         busy = true; lock(true); $("reservePaymentBtn").disabled = true;
         $("paymentHoldStatus").textContent = "Please wait while we check and reserve your selection…";
