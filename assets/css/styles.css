@@ -381,3 +381,18 @@ body.nav-open .admin-side{transform:none}
 .slot-head small{display:block;font-size:.62rem;font-weight:400;line-height:1.4;color:#71808d;margin-top:3px}.slot-btn.is-coming-soon{background:#edf0f3;border-color:#dce2e7;color:#73818e;cursor:not-allowed;font-weight:400;text-decoration:none;line-height:1.35;white-space:normal}.slot-btn.is-openplay{background:#e7eff8;border-color:#c6d6e7;color:#36597c;cursor:not-allowed;text-decoration:none;font-weight:400;white-space:normal;line-height:1.35}
 
 .lg-openplay{background:#e7eff8;border-color:#c6d6e7}
+
+.home-promo-notice {
+  padding: 14px 18px;
+  margin: 0 0 22px;
+  border: 1px solid #9CC93E;
+  border-radius: 12px;
+  background: #f2f8e8;
+  color: #1F3A57;
+  text-align: center;
+  font-weight: 500;
+}
+
+/* Keep rate-card actions aligned despite different content lengths. */
+.rate-card{display:flex;flex-direction:column}
+.rate-card > .btn{margin-top:auto}
