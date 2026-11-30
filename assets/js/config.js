@@ -22,7 +22,6 @@
  * ============================================================
  */
 window.DND_CONFIG = {
-  RECAPTCHA_SITE_KEY: "", // Paste the NEW public v3 site key; never a v2 key or secret.
   SUPABASE_URL: "https://wryrseqayqvmgorgpjqx.supabase.co",
   SUPABASE_ANON_KEY: "sb_publishable_qgnoiu9BCJwG9QfmIdi5eQ_NRAlS-PU"
 };

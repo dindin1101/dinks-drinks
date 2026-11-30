@@ -1,4 +1,4 @@
-// Public booking endpoint: JWT OFF. reCAPTCHA v3 + honeypot + DB validation.
+// Public booking endpoint: JWT OFF. Honeypot + DB throttling and atomic validation.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendBookingEmails } from "../_shared/booking-email.ts";
 
@@ -15,23 +15,6 @@ Deno.serve(async (req: Request) => {
     const { booking: b, protection: p, proof } = JSON.parse(text);
     // Reject missing/filled honeypot. This is a basic bot trap, not a CAPTCHA.
     if (!p || p.website !== "") return reply(400, "Unable to submit this booking. Please refresh and try again.", "SPAM_CHECK_FAILED");
-    const secret = Deno.env.get("RECAPTCHA_SECRET_KEY");
-    const hostname = Deno.env.get("RECAPTCHA_HOSTNAME");
-    const minScore = Number(Deno.env.get("RECAPTCHA_MIN_SCORE") || "0.5");
-    if (!secret || !hostname || !Number.isFinite(minScore) || minScore < 0 || minScore > 1) return reply(503, "Background verification needs configuration. Please contact our team.", "CAPTCHA_CONFIG");
-    if (typeof p.token !== "string" || !p.token || p.token.length > 4096) return reply(400, "Background verification required. Please retry.", "CAPTCHA_REQUIRED");
-    const verification = await fetch("https://www.google.com/recaptcha/api/siteverify", {
-      method: "POST", body: new URLSearchParams({ secret, response: p.token }), signal: AbortSignal.timeout(10000)
-    });
-    if (!verification.ok) return reply(503, "Background verification unavailable. Please try again.", "CAPTCHA_UNAVAILABLE");
-    const result = await verification.json();
-    const issued = Date.parse(result.challenge_ts);
-    if (result.success !== true || result.hostname !== hostname || result.action !== "create_booking" ||
-      typeof result.score !== "number" || !Number.isFinite(result.score) || result.score < minScore || result.score > 1 ||
-      !Number.isFinite(issued) || Date.now() - issued > 120000 || issued - Date.now() > 30000) {
-      console.warn("Booking v3 verification rejected", { codes: result["error-codes"] || [], action: result.action, hostname: result.hostname });
-      return reply(400, "Background verification could not approve this request. Please refresh and retry, or contact our team.", "CAPTCHA_REJECTED");
-    }
     if (!b || typeof b.customer_name !== "string" || !b.customer_name.trim() || b.customer_name.length > 120 || !/^(09\d{9}|\+639\d{9})$/.test(b.mobile) || !/^DND-[A-Z0-9]+$/.test(b.booking_ref) || !/^\d{4}-\d{2}-\d{2}$/.test(b.date) || !["court", "openplay"].includes(b.booking_type) || !["gcash", "counter"].includes(b.payment_method) || !Array.isArray(b.slots) || b.slots.length > 100 || (b.notes && (typeof b.notes !== "string" || b.notes.length > 2000))) return reply(400, "Invalid booking details");
     if (typeof b.customer_email !== "string" || b.customer_email.length > 254 || !/^[A-Za-z0-9._%+!\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(b.customer_email)) return reply(400, "Valid booking email required");
     if (typeof b.public_nickname !== "string" || b.public_nickname.trim().length < 2 || b.public_nickname.trim().length > 30 || /[\x00-\x1f\x7f]/.test(b.public_nickname)) return reply(400, "Public nickname required (2–30 characters)");

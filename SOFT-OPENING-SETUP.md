@@ -22,20 +22,18 @@
 - SQL computes date-specific rates/hours; tampered/out-of-window totals rejected.
 - Existing bookings retain recorded amounts on confirmation/cancellation; no
   silent repricing/refunds. No automated new promo email blast is sent.
-- v3 executes only at submission, never reuses tokens, preserves the honeypot,
-  fails closed on missing keys, verifies score>=0.5 (configurable), action
-  create_booking, hostname and fresh timestamp. No checkbox; badge is not hidden.
+- LATEST owner choice: silent honeypot only, no CAPTCHA. No public/secret key or
+  Google challenge is required. Filled/missing trap is rejected in browser/server.
+  Identity-based DB throttles and price/capacity/claim checks remain. Bots can
+  bypass honeypots/rotate identities, so monitor during soft launch.
 
 ## Required owner account setup (cannot be done from repository access)
-1. Existing Google reCAPTCHA account -> create a NEW registration, Score based v3.
-   Label Dinks Drinks Booking v3; domain dinksndrinks.vercel.app; existing project.
-   Keep old v2 registration untouched until rollout is complete.
-2. Provide the PUBLIC site key for assets/js/config.js RECAPTCHA_SITE_KEY (currently
-   empty intentionally). Never send secret key in chat or put it in code.
-3. In Supabase secrets save the NEW matching v3 secret as RECAPTCHA_SECRET_KEY.
-   Keep RECAPTCHA_HOSTNAME=dinksndrinks.vercel.app and
-   BOOKING_ORIGIN=https://dinksndrinks.vercel.app. Optional RECAPTCHA_MIN_SCORE=0.5.
-   Coordinate this change with Edge deployment; old v2 uses a different secret.
+1. No CAPTCHA registration, site key or secret setup is required anymore.
+2. Keep BOOKING_ORIGIN=https://dinksndrinks.vercel.app. Do not change email secrets
+   or Google OAuth credentials. Existing RECAPTCHA_* secrets are unused; no need
+   to delete them during rollout (other integrations may use them).
+3. Resolve the Supabase login connection incident first: check project Overview
+   for Paused/Restoring; if healthy inspect browser HTTP/DNS/network failure.
 4. In SQL Editor run supabase/updates/20261103_rates_and_promo.sql as one new query.
    It combines migration010+011+013+014 transactionally; do not rerun whole schema.sql.
    Future Court2/3 evening claims or promo rentals outside Court1 cause a preflight error for staff review, never
@@ -46,8 +44,9 @@
    it retains signed Google admin authorization. No change to email secrets.
 7. Apps Script Code.gs: replace handler with current file and edit existing
    deployment to New version, same URL. This PR fixes email date/midnight format.
-8. Only merge/deploy frontend after the public v3 key and backend are ready.
-   Local tests/mock verification are NOT live Google verification/Gmail delivery.
+8. Deploy the updated create-booking BEFORE the frontend (it accepts old clients).
+   Only merge/deploy frontend after SQL/backend/Apps Script are ready.
+   Local tests are NOT proof of live Supabase availability or Gmail delivery.
 
 ## Email investigation
 Existing Apps Script signed-mail tests pass locally, but latest live delivery is
@@ -73,8 +72,8 @@ from public.booking_email_outbox order by created_at desc limit 10;
    11:30PM, last rental22–23. Before4PM and23–24 rejected in frontend AND SQL.
 2. Nov30/Dec8: regular250/150 and standard hours; stale promo/regular totals fail.
 3. Promo Open Play: Court2,18–23:30, pax*100; simultaneous Court1 rental allowed; paddle80 extra.
-4. Live v3 action/score/domain verification succeeds for a genuine test and rejects
-   absent/invalid/expired/wrong-action tokens without creating a booking.
+4. No CAPTCHA checkbox/script/token required. Blank honeypot submits; filled or
+   missing honeypot and invalid prices/conflicts/capacity remain rejected.
 5. New OTC reference -> received email -> admin confirmed -> second email. Verify
    branded email, date, correct promo total, Inbox/Spam, public nickname only, no
    third notification on status toggles. Do not use real GCash for this test.
@@ -92,7 +91,7 @@ Do not expose credentials or request passwords/verification codes.
 
 ## Dry-run status
 Code/mock tests pass, but not ready for a verified deployed end-to-end dry run
-until v3 keys, combined SQL, Edge/helper and website rollout complete. Fresh OTC
+until combined SQL, Edge/helper/Apps Script and website rollout complete. Fresh OTC
 test must appear in admin, conflict check must reject a second booking, confirm
 must appear as public nickname only, and received+confirmed emails must arrive.
 Recheck promo dates/both endpoints/Dec8 and reveal QR without making payment.
