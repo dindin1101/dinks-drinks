@@ -2,7 +2,7 @@ const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require(
 const html=fs.readFileSync('booking.html','utf8');
 const details=html.match(/<details id="gcashQrBox"[\s\S]*?<\/details>/)[0];
 assert(!/^<details[^>]*\sopen(?:\s|>)/.test(details));
-assert(details.includes('Click to view / scan GCash QR code'));
+assert(details.includes('Tap to view / scan GCash QR code'));
 assert(!/<img[^>]*\ssrc=/.test(details));
 assert(details.includes('gcashQrDownload'));
 assert(details.includes('does not reserve your slot or verify payment'));

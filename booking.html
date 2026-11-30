@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dinks &amp; Drinks Pickleball Zone — Court Booking | Naguilian, Isabela</title>
-<meta name="description" content="Book a pickleball court or join open play at Dinks & Drinks Pickleball Zone, Brgy. Magsaysay, Naguilian, Isabela. ₱250 per court per hour. Paddle rental ₱80. Open play 6–11:30 PM daily. GCash or over-the-counter payment.">
+<meta name="description" content="Book a pickleball court or join open play at Dinks & Drinks Pickleball Zone, Brgy. Magsaysay, Naguilian, Isabela. ₱250 per court per hour. Paddle rental ₱80. Open play until 11 PM. GCash payment.">
 <link rel="icon" type="image/png" href="assets/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -135,7 +135,7 @@
               <label for="publicNickname">Public nickname / team name *</label>
               <input type="text" id="publicNickname" minlength="2" maxlength="30" required autocomplete="off" aria-describedby="nicknameHint" placeholder="e.g. Team Smash">
               <p id="nicknameHint" class="hint">For court rentals, this name will be visible to everyone on Court View after confirmation. Open Play names are not shown. Use a nickname, not your full name, phone or email. This does not create an account.</p>
-              <p class="hint">Game recording: coming soon. Recordings are not currently included or available to request. <a href="/courts">View court schedule</a>.</p>
+              <p class="hint">Game recording: coming soon. Recordings are not currently included or available to request.</p>
             </div>
             <div class="field">
               <label for="custMobile">Mobile number *</label>
@@ -159,16 +159,11 @@
           <!-- STEP 6: payment -->
           <div class="panel">
             <h3 class="panel-title"><span class="pstep">6</span> Payment method</h3>
-            <div class="type-toggle" role="radiogroup" aria-label="Payment method">
+            <div class="type-toggle payment-options" aria-label="Payment method">
               <button type="button" class="type-btn is-active" id="payGcash" data-pay="gcash">
                 <span class="t-ico">📱</span>
                 <span class="t-main">GCash</span>
-                <span class="t-sub">Send now to secure your slot</span>
-              </button>
-              <button type="button" class="type-btn" id="payCounter" data-pay="counter">
-                <span class="t-ico">🧾</span>
-                <span class="t-main">Over the Counter</span>
-                <span class="t-sub">Pay at the venue before your game</span>
+                <span class="t-sub">Pay via GCash, then upload your receipt</span>
               </button>
             </div>
 
@@ -182,7 +177,7 @@
               </div>
               <p class="gcash-name">Account name: <strong id="gcashName">DINKS N DRINKS</strong></p>
               <details id="gcashQrBox" class="payment-qr" hidden>
-                <summary>Click to view / scan GCash QR code</summary>
+                <summary>Tap to view / scan GCash QR code</summary>
                 <img id="gcashQrImage" alt="Business GCash payment QR code">
                 <p id="gcashQrError" class="hint" role="status" hidden>QR image could not load. Please contact the team before paying.</p>
                 <a id="gcashQrDownload" class="btn btn-ghost btn-sm" target="_blank" rel="noopener" download="dinks-drinks-gcash.jpg">Open / save QR image</a>
@@ -199,12 +194,7 @@
                 <p id="proofStatus" class="hint" role="status"></p>
                 <img id="proofPreview" class="proof-preview" alt="Selected payment receipt" hidden>
               </div>
-              <p class="hint">Your slot is reserved right away and confirmed once we verify your payment. Please keep your GCash receipt/screenshot.</p>
-            </div>
-
-            <div id="counterBox" class="counter-box" hidden>
-              <p>🧾 No payment now — just pay <strong id="counterAmount">₱0</strong> at the counter before your game.</p>
-              <p class="hint">⏰ Please arrive 15 minutes early. To cancel an unpaid counter booking, message the team. If you have not arrived or contacted us within 15 minutes after your booked start time, staff may release the slot.</p>
+              <p class="hint">Your slot is reserved only after your booking is successfully saved, and confirmed once we verify your payment. Please keep your GCash receipt/screenshot.</p>
             </div>
           </div>
 
@@ -242,7 +232,7 @@
             <a class="btn btn-lime" id="messengerBtn" href="https://m.me/dinksNdrinks" target="_blank" rel="noopener">💬 Send to our Messenger</a>
             <button type="button" class="btn btn-white" id="bookAgainBtn">➕ Book another</button>
           </div>
-          <p class="hint"><strong>Booking policy:</strong> Customer-requested cancellations after verified GCash payment are non-refundable, subject to applicable consumer rights. Contact the team for booking concerns. For venue cancellations, duplicate payments or payment without a secured slot, contact us to arrange an appropriate refund or an agreed reschedule. For unpaid counter bookings, message us to cancel; staff may release no-show slots 15 minutes after the booked start time if you have not contacted us.</p>
+          <p class="hint"><strong>Booking policy:</strong> Customer-requested cancellations after verified GCash payment are non-refundable, subject to applicable consumer rights. Contact the team for booking concerns. For venue cancellations, duplicate payments or payment without a secured slot, contact us to arrange an appropriate refund or an agreed reschedule.</p>
           <p class="hint">Your booking is saved. Keep this reference even if the booking email is delayed or does not arrive. Check your Spam folder too.</p>
           <p class="hint" id="successNote">Tip: tap “Copy booking details”, then paste it in our Messenger chat so we can confirm you faster. Screenshot this page too! 📸</p>
         </div>

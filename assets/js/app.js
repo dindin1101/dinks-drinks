@@ -51,8 +51,6 @@
     $("homeCourtAllocation").textContent = "Court 1 rental" + (Number(s.courts) < 3 ? " · Court 3 Coming soon" : "");
     $("homeCourtHours").textContent = D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + " · Full-hour slots";
     $("homeOpenHours").textContent = "Court 2 · " + D.hourLabel(s.open_hour) + "–" + D.hourLabel(s.close_hour);
-    $("chipCourtHours").textContent = "Court 1 · " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour);
-    $("chipOpenHours").textContent = $("homeOpenHours").textContent;
     if ($("promoBanner")) {
       $("promoBanner").hidden = !show;
       if (show) $("promoBanner").querySelector(".wrap").textContent = "SPECIAL PROMO · " + period + " · Court " + D.peso(s.court_rate) + "/hour · Open Play " + D.peso(s.openplay_rate) + "/person · Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Paddle and ball charges are separate.";
@@ -87,7 +85,7 @@
     if ($("fbBtn")) $("fbBtn").href = s.facebook_url;
     if ($("messengerBtn")) $("messengerBtn").href = s.messenger_url;
     if ($("gcashQrBox")) {
-      var qr = s.gcash_qr_url || "";
+      var qr = s.gcash_qr_url || D.DEFAULT_SETTINGS.gcash_qr_url;
       var qrBox = $("gcashQrBox"), qrImage = $("gcashQrImage");
       qrBox.hidden = !D.safeQrUrl(qr);
       if (D.safeQrUrl(qr)) {
@@ -319,7 +317,6 @@
     $("summaryBody").innerHTML = html;
     $("summaryTotal").textContent = D.peso(t.total);
     $("gcashAmount").textContent = D.peso(t.total);
-    $("counterAmount").textContent = D.peso(t.total);
   }
 
   /* ---------- type / paddle / payment toggles ---------- */
@@ -338,14 +335,6 @@
     $("paddleYes").classList.toggle("is-active", yes);
     $("paddleNo").classList.toggle("is-active", !yes);
     $("paddleQtyRow").hidden = !yes;
-    renderSummary();
-  }
-  function setPayment(pay) {
-    state.payment = pay;
-    $("payGcash").classList.toggle("is-active", pay === "gcash");
-    $("payCounter").classList.toggle("is-active", pay === "counter");
-    $("gcashBox").hidden = pay !== "gcash";
-    $("counterBox").hidden = pay !== "counter";
     renderSummary();
   }
   function bindSteppers(inputId, minusId, plusId, get, set) {
@@ -568,8 +557,6 @@
       });
       $("paddleYes").addEventListener("click", function () { setRentPaddle(true); });
       $("paddleNo").addEventListener("click", function () { setRentPaddle(false); });
-      $("payGcash").addEventListener("click", function () { setPayment("gcash"); });
-      $("payCounter").addEventListener("click", function () { setPayment("counter"); });
       bindSteppers("paxInput", "paxMinus", "paxPlus",
         function () { return state.pax; }, function (v) { state.pax = v; });
       bindSteppers("paddleQty", "paddleMinus", "paddlePlus",

@@ -396,3 +396,17 @@ body.nav-open .admin-side{transform:none}
 /* Keep rate-card actions aligned despite different content lengths. */
 .rate-card{display:flex;flex-direction:column}
 .rate-card > .btn{margin-top:auto}
+
+.payment-options{grid-template-columns:minmax(0,1fr)}
+.payment-qr summary{min-height:44px;display:list-item;color:var(--navy)}
+@media(max-width:560px){
+  .hero-options{grid-template-columns:minmax(0,1fr)}
+  .hero-option .btn{min-height:48px;font-size:1rem}
+  .gcash-box{padding:16px;min-width:0}
+  .gcash-num{font-size:clamp(1rem,5vw,1.4rem);max-width:100%;overflow-wrap:anywhere}
+  .gcash-name,.hint{overflow-wrap:anywhere}
+  .payment-qr{padding:10px;margin:14px 0}
+  .payment-qr .btn{width:100%;white-space:normal;min-height:44px}
+  input[type="file"]{width:100%;max-width:100%;font-size:.85rem}
+  .field input,.field textarea,.field select{font-size:16px}
+}
