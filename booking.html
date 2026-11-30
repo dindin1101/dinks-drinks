@@ -74,16 +74,19 @@
             <p class="sel-date-label">Selected: <strong id="selDateLabel">—</strong></p>
           </div>
 
-          <p id="selectedRateNotice" class="hint"></p>
+          <p id="selectedRateNotice" class="selected-rate-notice"></p>
           <!-- STEP 3A: court slots -->
           <div class="panel" id="courtPanel">
             <h3 class="panel-title"><span class="pstep">3</span> Pick your court &amp; time</h3>
+            <p id="courtRateNotice" class="selected-rate-notice" role="status"></p>
             <p id="courtHoursHint" class="hint">Court 1: 5 AM–midnight. Courts 2 &amp; 3: rental before 6 PM; Open Play 6–11:30 PM. Tap a green slot to select it. You can pick multiple hours — even on different courts.</p>
             <div class="legend">
               <span><i class="lg lg-free"></i> Available</span>
               <span><i class="lg lg-sel"></i> Selected</span>
               <span><i class="lg lg-booked"></i> Booked</span>
               <span><i class="lg lg-past"></i> Past</span>
+              <span><i class="lg lg-openplay"></i> Open Play</span>
+              <span><i class="lg lg-past"></i> Coming soon</span>
             </div>
             <div id="slotGrid" class="slot-grid" aria-live="polite"></div>
             <p id="slotMsg" class="hint warn" hidden></p>

@@ -47,6 +47,7 @@
     if ($("rateOpen")) $("rateOpen").textContent = D.peso(s.openplay_rate);
     if ($("paddlePriceUnit")) $("paddlePriceUnit").textContent = s.paddle_per === "hour" ? " / paddle / hour" : " / paddle / booking";
     if ($("courtHoursHint")) $("courtHoursHint").textContent = s.promo_active ? "December 1–7: Court 1 rental 4–11 PM (full-hour slots); Court 2 Open Play 6–11:30 PM; Court 3 unavailable. Venue closes 11:30 PM; last half-hour is not sold online." : "Court 1: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Courts 2 & 3: rental before 6 PM; Open Play 6–11:30 PM. Full-hour rentals only.";
+    if ($("courtRateNotice")) $("courtRateNotice").textContent = s.promo_active ? "Special rate · Dec. 01–07, 2026: " + D.peso(s.court_rate) + "/court/hour. Court 1 rental · Court 2 Open Play · Court 3 coming soon." : "Rental rate for " + D.friendlyDate(state.date) + ": " + D.peso(s.court_rate) + "/court/hour. Court 3 is coming soon.";
     if ($("rateBall")) $("rateBall").textContent = D.peso(s.ball_rate);
     if ($("bookingBallRate")) $("bookingBallRate").textContent = D.peso(s.ball_rate);
     if ($("ratePaddle")) $("ratePaddle").textContent = D.peso(s.paddle_rate);
@@ -159,15 +160,17 @@
     var s = state.settings;
     var grid = $("slotGrid");
     var booked = bookedSlotSet();
-    grid.style.gridTemplateColumns = "88px repeat(" + s.courts + ", 1fr)";
+    var displayCourts = Math.max(3, Number(s.courts));
+    grid.style.gridTemplateColumns = "88px repeat(" + displayCourts + ", minmax(0, 1fr))";
     var html = '<div></div>';
-    for (var c = 1; c <= s.courts; c++) html += '<div class="slot-head">Court ' + c + "</div>";
+    for (var c = 1; c <= displayCourts; c++) html += '<div class="slot-head">Court ' + c + (c > s.courts ? '<small>Coming soon</small>' : "") + "</div>";
     for (var h = s.court_open_hour; h + 1 <= s.court_close_hour; h++) {
       html += '<div class="slot-time">' + D.hourShort(h) + "–" + D.hourShort(h + 1) + "</div>";
-      for (var cc = 1; cc <= s.courts; cc++) {
+      for (var cc = 1; cc <= displayCourts; cc++) {
         var key = cc + "-" + h;
         var cls = "slot-btn", label = D.peso(s.court_rate), dis = "";
-        if (D.rentalBlocked(s, cc, h)) { cls += " is-booked"; label = s.promo_active ? "Open Play court" : h < s.close_hour ? "Open Play" : "Closed"; dis = " disabled"; }
+        if (cc > s.courts) { cls += " is-coming-soon"; label = "Coming soon"; dis = " disabled"; }
+        else if (D.rentalBlocked(s, cc, h)) { cls += " is-openplay"; label = s.promo_active ? "Open Play court" : h < s.close_hour ? "Open Play" : "Closed"; dis = " disabled"; }
         else if (booked[key]) { cls += " is-booked"; label = "Booked"; dis = " disabled"; }
         else if (isPastSlot(h)) { cls += " is-past"; label = "Past"; dis = " disabled"; }
         else if (state.selected[key]) { cls += " is-selected"; label = "✓ " + D.peso(s.court_rate); }

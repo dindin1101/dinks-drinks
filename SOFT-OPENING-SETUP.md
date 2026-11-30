@@ -119,3 +119,11 @@ status/error. Do NOT rotate OAuth client credentials or grant broad admin access
 Improved frontend messages distinguish HTTP401/403 API-key config, other HTTP
 failures, network/DNS/timeout and OAuth-start failures. These messages do not
 restore a paused project or prove connectivity has been fixed.
+
+## Booking grid clarity
+Court3 remains visible as a disabled Coming soon column instead of disappearing.
+Only configured ready courts can be selected; the database still rejects Court3.
+Court2 uses a separate Open Play style rather than falsely labeling it Booked.
+The court panel includes a date-aware promo/regular price notice.
+`node tests/booking-slot-grid.cjs` verifies Dec1/7 prices, Dec8 restoration,
+Court2 allocation, disabled Court3 cells and closing-hour boundaries.
