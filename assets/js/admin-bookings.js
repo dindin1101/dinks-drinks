@@ -83,6 +83,7 @@
           "📅 " + D.friendlyDate(b.date) + "<br>" +
           "🏓 Paddles: " + (b.rent_paddle ? "Yes ×" + b.paddle_qty + " (" + D.peso(b.paddle_amount) + ")" : "No") + "<br>" +
           payTxt + " · 💰 <strong>" + D.peso(b.total_amount) + "</strong>" +
+          (b.cancellation_reason ? "<br>Reason: " + D.esc(b.cancellation_reason) : "") +
           (b.notes ? "<br>📝 " + D.esc(b.notes) : "") +
         "</div>" +
         '<div class="bk-actions"></div>';
@@ -95,10 +96,13 @@
         btn.addEventListener("click", fn);
         act.appendChild(btn);
       }
-      if (b.status !== "confirmed") addBtn("✅ Confirm", "btn-lime", function () { setStatus(b.id, "confirmed"); });
-      if (b.status !== "pending") addBtn("⏳ Pending", "btn-dark", function () { setStatus(b.id, "pending"); });
-      if (b.status !== "cancelled") addBtn("❌ Cancel", "btn-dark", function () {
-        if (window.confirm("Cancel booking " + b.booking_ref + "? This frees the slot.")) setStatus(b.id, "cancelled");
+      if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { setStatus(b.id, "confirmed"); });
+      if (b.status !== "cancelled") addBtn(b.status === "pending" ? "❌ Reject" : "❌ Cancel", "btn-dark", function () {
+        var reason = window.prompt("Reason for rejecting/cancelling " + b.booking_ref + " (customer-visible; 5–500 characters). The slot will be released. If two email jobs already exist, contact the customer directly.");
+        if (reason === null) return;
+        reason = reason.trim();
+        if (reason.length < 5 || reason.length > 500) { ADMIN.toast("Enter a reason of 5–500 characters."); return; }
+        setStatus(b.id, "cancelled", reason);
       });
       if (b.payment_proof_path) addBtn("🧾 View receipt", "btn-dark", function () {
         D.getSupabase().then(function (sb) {
@@ -118,11 +122,11 @@
     renderStats();
   }
 
-  function setStatus(id, status) {
-    D.adminUpdateStatus(id, status).then(function (res) {
+  function setStatus(id, status, reason) {
+    D.adminUpdateStatus(id, status, reason).then(function (res) {
       if (!res.ok) { ADMIN.toast("⚠️ Failed to update. Check connection / login."); return; }
       allBookings = allBookings.map(function (b) {
-        if (b.id === id) b.status = status;
+        if (b.id === id) { b.status = status; if (status === "cancelled") b.cancellation_reason = reason; }
         return b;
       });
       renderList();

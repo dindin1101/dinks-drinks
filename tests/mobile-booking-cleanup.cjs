@@ -1,0 +1,10 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const home=fs.readFileSync('index.html','utf8'),booking=fs.readFileSync('booking.html','utf8'),js=fs.readFileSync('assets/js/app.js','utf8'),css=fs.readFileSync('assets/css/styles.css','utf8');
+assert(!home.includes('id="chipCourtHours"'));assert(!home.includes('id="chipOpenHours"'));
+assert(!booking.includes('id="payCounter"'));assert(!booking.includes('id="counterBox"'));
+assert(!js.includes('$("payCounter")'));assert(!js.includes('$("counterAmount")'));
+assert(!booking.includes('View court schedule'));
+assert(js.includes('var qr = s.gcash_qr_url || D.DEFAULT_SETTINGS.gcash_qr_url;'));
+assert(css.includes('.hero-options{grid-template-columns:minmax(0,1fr)}'));
+assert(css.includes('.field input,.field textarea,.field select{font-size:16px}'));
+console.log('PASS: no hero times, no public counter choice or stale handlers, removed schedule link, supplied QR fallback, mobile rules');

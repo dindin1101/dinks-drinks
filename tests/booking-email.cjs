@@ -64,3 +64,11 @@ assert.equal(call(envelope({...job,id:crypto.randomUUID(),type:'openplay',start_
 assert(lastMail.body.includes('6:00 PM–11:00 PM'));
 assert(lastMail.htmlBody.includes('6:00 PM–11:00 PM'));
 console.log('PASS: Open Play23:00 whole-hour end in HTML/plain-text email');
+
+assert(lastMail.htmlBody.includes('https://dinksndrinks.vercel.app/assets/img/logo.png'));
+assert(lastMail.htmlBody.includes('alt="Dinks &amp; Drinks logo"'));
+assert(lastMail.htmlBody.includes('Need help? Message us on'));
+assert(lastMail.htmlBody.includes('href="https://www.facebook.com/dinksNdrinks"'));
+assert(lastMail.body.includes('Need help? Message us on Facebook: https://www.facebook.com/dinksNdrinks'));
+assert(lastMail.htmlBody.includes('This is an automated booking update'));
+console.log('PASS: centered logo header, explicit Facebook help in HTML/plain text, automated-message footer');

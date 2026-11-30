@@ -32,12 +32,37 @@
     setTimeout(function () { t.remove(); }, 2600);
   }
 
+  /* Homepage advertises upcoming/current promo separately from booking-date totals. */
+  function applyHomeRates() {
+    if (!$("homePromoNotice")) return;
+    var base = state.baseSettings || state.settings;
+    var show = !!base.promo_enabled && D.isoDate(new Date()) <= base.promo_end;
+    var s = show ? D.settingsForDate(base, base.promo_start) : base;
+    var period = D.friendlyDate(base.promo_start) + " – " + D.friendlyDate(base.promo_end);
+    $("homePromoNotice").hidden = !show;
+    $("homePromoNotice").textContent = "Special promo · " + period + " · By play date. Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ".";
+    ["homeCourtRegular", "homeOpenRegular"].forEach(function (id) { $(id).hidden = !show; });
+    $("homeCourtRegular").textContent = "Promo / hour · Regular: " + D.peso(base.court_rate) + "/hour outside promo dates.";
+    $("homeOpenRegular").textContent = "Promo / person · Regular: " + D.peso(base.openplay_rate) + "/person outside promo dates.";
+    $("rateCourt").textContent = D.peso(s.court_rate);
+    $("rateOpen").textContent = D.peso(s.openplay_rate);
+    $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
+    $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
+    $("homeCourtAllocation").textContent = "Court 1 rental" + (Number(s.courts) < 3 ? " · Court 3 Coming soon" : "");
+    $("homeCourtHours").textContent = D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + " · Full-hour slots";
+    $("homeOpenHours").textContent = "Court 2 · " + D.hourLabel(s.open_hour) + "–" + D.hourLabel(s.close_hour);
+    if ($("promoBanner")) {
+      $("promoBanner").hidden = !show;
+      if (show) $("promoBanner").querySelector(".wrap").textContent = "SPECIAL PROMO · " + period + " · Court " + D.peso(s.court_rate) + "/hour · Open Play " + D.peso(s.openplay_rate) + "/person · Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Paddle and ball charges are separate.";
+    }
+  }
+
   /* ---------- static texts from settings ---------- */
   function applySettingsTexts() {
     var s = state.settings;
     if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
     if ($("selectedRateNotice")) $("selectedRateNotice").textContent = s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Venue 4–11:00 PM. Last full-hour rental: 10–11 PM. Two courts open: Court 1 rental, Court 2 Open Play 6–11:00 PM; Court 3 unavailable." : "Regular rates apply to this booking date. Soft opening promo: December 1–7, 2026 only.";
-    if ($("heroCourts")) $("heroCourts").textContent = s.courts + " courts";
+    if ($("heroCourts")) $("heroCourts").textContent = s.courts + " ready courts";
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     if ($("chipOpenRate")) $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
     if ($("chipPaddleRate")) $("chipPaddleRate").textContent = D.peso(s.paddle_rate) + (s.paddle_per === "hour" ? "/hr" : "/booking");
@@ -60,7 +85,7 @@
     if ($("fbBtn")) $("fbBtn").href = s.facebook_url;
     if ($("messengerBtn")) $("messengerBtn").href = s.messenger_url;
     if ($("gcashQrBox")) {
-      var qr = s.gcash_qr_url || "";
+      var qr = s.gcash_qr_url || D.DEFAULT_SETTINGS.gcash_qr_url;
       var qrBox = $("gcashQrBox"), qrImage = $("gcashQrImage");
       qrBox.hidden = !D.safeQrUrl(qr);
       if (D.safeQrUrl(qr)) {
@@ -75,6 +100,7 @@
         qrImage.onerror = function () { qrImage.hidden = true; $("gcashQrError").hidden = false; };
       }
     }
+    applyHomeRates();
     if (!D.HAS_SUPABASE) $("demoBanner").hidden = false;
   }
 
@@ -291,7 +317,6 @@
     $("summaryBody").innerHTML = html;
     $("summaryTotal").textContent = D.peso(t.total);
     $("gcashAmount").textContent = D.peso(t.total);
-    $("counterAmount").textContent = D.peso(t.total);
   }
 
   /* ---------- type / paddle / payment toggles ---------- */
@@ -310,14 +335,6 @@
     $("paddleYes").classList.toggle("is-active", yes);
     $("paddleNo").classList.toggle("is-active", !yes);
     $("paddleQtyRow").hidden = !yes;
-    renderSummary();
-  }
-  function setPayment(pay) {
-    state.payment = pay;
-    $("payGcash").classList.toggle("is-active", pay === "gcash");
-    $("payCounter").classList.toggle("is-active", pay === "counter");
-    $("gcashBox").hidden = pay !== "gcash";
-    $("counterBox").hidden = pay !== "counter";
     renderSummary();
   }
   function bindSteppers(inputId, minusId, plusId, get, set) {
@@ -540,8 +557,6 @@
       });
       $("paddleYes").addEventListener("click", function () { setRentPaddle(true); });
       $("paddleNo").addEventListener("click", function () { setRentPaddle(false); });
-      $("payGcash").addEventListener("click", function () { setPayment("gcash"); });
-      $("payCounter").addEventListener("click", function () { setPayment("counter"); });
       bindSteppers("paxInput", "paxMinus", "paxPlus",
         function () { return state.pax; }, function (v) { state.pax = v; });
       bindSteppers("paddleQty", "paddleMinus", "paddlePlus",
@@ -588,6 +603,11 @@
       });
 
       setType(state.type);
+      if (new URLSearchParams(window.location.search).get("paddles") === "1") {
+        state.paddleQty = 1;
+        $("paddleQty").value = 1;
+        setRentPaddle(true);
+      }
       refreshAvailability();
     });
   }

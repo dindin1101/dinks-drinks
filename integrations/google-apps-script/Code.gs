@@ -69,7 +69,7 @@ function doPost(e) {
       "\nBooking total: PHP " + job.total.toFixed(2) + "\nPayment method: " + (job.payment === "gcash" ? "GCash" : "Over the Counter") +
       "\n\n" + (job.status === "pending" ? "This email is not proof of verified payment. Please wait for team confirmation.\n" : "") +
       (job.status === "cancelled" ? "Cancellation does not mean a refund has been processed. Contact the team regarding payment.\n" : "") +
-      "\n" + footer + "\n\n" +
+      "\n" + footer + "\n\nNeed help? Message us on Facebook: https://www.facebook.com/dinksNdrinks\n\n" +
       "If you did not make this booking, contact us. Do not send passwords or verification codes.";
     // Gmail-compatible inline HTML; every editable/dynamic value is escaped.
     function escapeHtml(value) {
@@ -93,9 +93,11 @@ function doPost(e) {
       '<div style="display:none;font-size:1px;line-height:1px;max-height:0;overflow:hidden">' + escapeHtml(statusText + " · " + job.ref) + '</div>' +
       '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f7f5ee"><tr><td align="center" style="padding:28px 12px">' +
       '<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border:1px solid #e3e6df;border-radius:16px;overflow:hidden">' +
-      '<tr><td style="background:#11263c;padding:28px 28px 24px;border-bottom:4px solid #9cc93e">' +
-      '<p style="margin:0;color:#ffffff;font-size:25px;line-height:1.3">Dinks <span style="color:#9cc93e">&amp;</span> Drinks</p>' +
-      '<p style="margin:7px 0 0;color:#c5d4e2;font-size:11px;letter-spacing:2px">PICKLEBALL ZONE</p></td></tr>' +
+      '<tr><td align="center" style="background:#ffffff;padding:32px 24px 24px;border-bottom:3px solid #9cc93e">' +
+      '<img src="https://dinksndrinks.vercel.app/assets/img/logo.png" width="112" height="112" alt="Dinks &amp; Drinks logo" style="display:block;width:112px;height:112px;margin:0 auto 16px;border:0">' +
+      '<p style="margin:0;color:#1f3a57;font-size:27px;font-weight:600">Dinks <span style="color:#70a43e">&amp;</span> Drinks</p>' +
+      '<p style="margin:8px 0 0;color:#627183;font-size:12px;letter-spacing:2px">PICKLEBALL ZONE</p>' +
+      '<p style="margin:10px 0 0;color:#627183;font-size:12px;line-height:1.6">Brgy. Magsaysay, Naguilian, Isabela</p></td></tr>' +
       '<tr><td style="padding:28px"><span style="display:inline-block;background:' + chipColor + ';color:#1f3a57;padding:7px 12px;border-radius:20px;font-size:12px">' + escapeHtml(statusLabel) + '</span>' +
       '<h1 style="margin:18px 0 12px;font-size:25px;line-height:1.3;font-weight:400;color:#1f3a57">' + escapeHtml(heading) + '</h1>' +
       '<p style="margin:0 0 24px;font-size:15px;line-height:1.7;color:#526273">' + multiline(message) + '</p>' +
@@ -110,9 +112,9 @@ function doPost(e) {
       '<p style="margin:24px 0 18px;font-size:14px;line-height:1.7;color:#526273">' + multiline(footer) + '</p>' +
       '<table role="presentation" cellpadding="0" cellspacing="0"><tr><td style="border-radius:8px;background:#1f3a57">' +
       '<a href="https://www.facebook.com/dinksNdrinks" style="display:inline-block;padding:13px 19px;color:#ffffff;font-size:14px;text-decoration:none">Message our team</a></td></tr></table>' +
-      '<p style="margin:18px 0 0;font-size:12px;line-height:1.7;color:#627183">You can also reply directly to this email.</p></td></tr>' +
+      '<p style="margin:20px 0 0;font-size:13px;line-height:1.8;color:#627183">Need help? Message us on <a href="https://www.facebook.com/dinksNdrinks" style="color:#1f3a57;text-decoration:underline">Facebook — Dinks &amp; Drinks</a>.<br>You can also reply directly to this email.</p></td></tr>' +
       '<tr><td style="padding:20px 28px;background:#f7f5ee;border-top:1px solid #e3e6df;font-size:11px;line-height:1.8;color:#627183">' +
-      'If you did not make this booking, contact us. Do not send passwords or verification codes.<br>Dinks &amp; Drinks · Brgy. Magsaysay, Naguilian, Isabela</td></tr>' +
+      'This is an automated booking update from Dinks &amp; Drinks Pickleball Zone.<br>If you did not make this booking, contact us. Do not send passwords or verification codes.<br>Dinks &amp; Drinks · Brgy. Magsaysay, Naguilian, Isabela</td></tr>' +
       '</table></td></tr></table></body></html>';
     // Mark before sending. An uncertain send is NOT retried blindly.
     props.setProperty(key,"sending:" + Date.now());
