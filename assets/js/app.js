@@ -13,7 +13,7 @@
     sessionId: null,
     pax: 2,
     rentPaddle: false,
-    paddleQty: 2,
+    paddleQty: 1,
     payment: "gcash",
     lastBookingText: "",
     attemptFingerprint: "",
@@ -397,6 +397,14 @@
     if (email.length > 254 || !/^[A-Za-z0-9._%+!\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(email)) return showError("Please enter a valid email address for booking updates.");
     var notes = $("custNotes").value.trim();
     var gcashRef = $("gcashRef").value.trim();
+    var paymentReportedAt = null;
+    if (state.payment === "gcash") {
+      var payDate = $("paymentDate").value, payTime = $("paymentTime").value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(payDate) || !/^\d{2}:\d{2}$/.test(payTime)) return showError("Enter the payment date and time from your receipt (Philippine time).");
+      var paid = new Date(payDate + "T" + payTime + ":00+08:00");
+      if (!isFinite(paid.getTime()) || paid.getTime() < Date.UTC(2000, 0, 1) || paid.getTime() > Date.now() + 300000) return showError("Check the receipt date/time. It cannot be in the future.");
+      paymentReportedAt = paid.toISOString();
+    }
     if (state.payment === "gcash" && !$("gcashProof").files[0]) return showError("Please upload your GCash payment receipt.");
 
     if (state.type === "court" && t.hours === 0) return showError("Please select at least one court time slot (Step 3).");
@@ -408,7 +416,7 @@
     }
     if (state.rentPaddle && state.paddleQty < 1) return showError("Please choose how many paddles to rent.");
     if (name.length < 2) return showError("Please enter your full name.");
-    if (!/^(\+?63|0)9\d{9}$/.test(mobile)) return showError("Please enter a valid PH mobile number (e.g. 0917 123 4567).");
+    if (!/^09\d{9}$/.test(mobile)) return showError("Please enter a valid PH mobile number (11 digits starting with 09).");
     if (state.payment === "gcash" && gcashRef.replace(/\D/g, "").length < 6)
       return showError("Please send your GCash payment first, then enter the GCash Reference Number.");
     if (t.total <= 0) return showError("Total is ₱0 — please complete your selection.");
@@ -459,6 +467,7 @@
         total_amount: t.total,
         payment_method: state.payment,
         gcash_ref: state.payment === "gcash" ? gcashRef : null,
+        payment_reported_at: paymentReportedAt,
         status: "pending",
         notes: notes,
         created_at: new Date().toISOString()
@@ -533,7 +542,7 @@
   }
 
   /* ---------- init ---------- */
-  function init() {
+  function startBooking() {
     D.loadSettings().then(function (settings) {
       state.baseSettings = settings;
       state.settings = D.settingsForDate(settings, state.date);
@@ -556,6 +565,7 @@
       document.querySelectorAll("[data-goto-type]").forEach(function (a) {
         a.addEventListener("click", function () { setType(a.dataset.gotoType); });
       });
+      $("custMobile").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 11); });
       $("paddleYes").addEventListener("click", function () { setRentPaddle(true); });
       $("paddleNo").addEventListener("click", function () { setRentPaddle(false); });
       bindSteppers("paxInput", "paxMinus", "paxPlus",
@@ -595,6 +605,8 @@
         state.attemptFingerprint = "";
         state.attemptRef = "";
         $("gcashRef").value = "";
+        $("paymentDate").value = "";
+        $("paymentTime").value = "";
         $("gcashProof").value = "";
         $("proofPreview").hidden = true;
         $("proofPreview").removeAttribute("src");
@@ -613,5 +625,15 @@
     });
   }
 
+  function init() {
+    if (!$("bookingApp")) { startBooking(); return; }
+    if (!window.DND_CUSTOMER_AUTH) return;
+    window.DND_CUSTOMER_AUTH.requireCustomer().then(function (user) {
+      if (!user) return;
+      $("custEmail").value = user.email || "";
+      $("custEmail").readOnly = !user.demo;
+      startBooking();
+    });
+  }
   document.addEventListener("DOMContentLoaded", init);
 })();

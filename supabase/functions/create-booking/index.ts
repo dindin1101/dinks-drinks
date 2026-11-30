@@ -24,11 +24,25 @@ Deno.serve(async (req: Request) => {
     b.customer_name = properName(b.customer_name);
     b.public_nickname = properName(b.public_nickname);
     b.customer_email = b.customer_email.trim().toLowerCase();
-    // Explicit allowlist: never accept an incoming status, id or timestamp.
-    const fields = ["booking_ref", "customer_email", "customer_name", "public_nickname", "mobile", "booking_type", "date", "court_number", "start_hour", "end_hour", "slots", "pax", "rent_paddle", "paddle_qty", "court_amount", "paddle_amount", "total_amount", "payment_method", "gcash_ref", "notes"];
+    // Optional for old clients; new frontend requires receipt time. Not payment verification.
+    if (b.payment_reported_at != null) {
+      if (typeof b.payment_reported_at !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(b.payment_reported_at)) return reply(400, "Invalid payment date/time");
+      const paid = Date.parse(b.payment_reported_at);
+      if (!Number.isFinite(paid) || paid < Date.UTC(2000, 0, 1) || paid > Date.now() + 300000) return reply(400, "Invalid payment date/time");
+    }
+    // Explicit allowlist: never accept an incoming status, id or created_at timestamp.
+    const fields = ["booking_ref", "customer_email", "customer_name", "public_nickname", "mobile", "booking_type", "date", "court_number", "start_hour", "end_hour", "slots", "pax", "rent_paddle", "paddle_qty", "court_amount", "paddle_amount", "total_amount", "payment_method", "gcash_ref", "payment_reported_at", "notes"];
     const row: Record<string, unknown> = { status: "pending" };
     for (const field of fields) row[field] = b[field];
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    // Verify Google identity server-side; never trust the form's email.
+    const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+    if (!token) return reply(401, "Sign in with Google before booking", "SIGN_IN_REQUIRED");
+    const { data: identity, error: authError } = await db.auth.getUser(token);
+    const user = identity?.user;
+    if (authError || !user || !user.email || !user.email_confirmed_at || user.app_metadata?.provider !== "google") return reply(401, "Sign in with Google before booking", "SIGN_IN_REQUIRED");
+    row.customer_email = user.email.trim().toLowerCase();
+    if (!/^09\d{9}$/.test(b.mobile)) return reply(400, "Mobile number must be 11 digits starting with 09");
     let proofPath: string | null = null;
     if (b.payment_method === "gcash") {
       if (!proof || !["image/jpeg", "image/png", "image/webp"].includes(proof.type) || typeof proof.data !== "string" || proof.data.length > 1398104) return reply(400, "Payment receipt required (maximum 1 MB)");

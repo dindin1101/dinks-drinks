@@ -303,6 +303,7 @@
         total_amount: booking.total_amount,
         payment_method: booking.payment_method,
         gcash_ref: booking.gcash_ref,
+        payment_reported_at: booking.payment_reported_at || null,
         status: "pending",
         notes: booking.notes
       };

@@ -83,6 +83,7 @@
           "📅 " + D.friendlyDate(b.date) + "<br>" +
           "🏓 Paddles: " + (b.rent_paddle ? "Yes ×" + b.paddle_qty + " (" + D.peso(b.paddle_amount) + ")" : "No") + "<br>" +
           payTxt + " · 💰 <strong>" + D.peso(b.total_amount) + "</strong>" +
+          (b.payment_reported_at ? "<br>🕒 Payment time (customer-entered): " + D.esc(new Date(b.payment_reported_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })) + " PHT · Verify against receipt" : "") +
           (b.cancellation_reason ? "<br>Reason: " + D.esc(b.cancellation_reason) : "") +
           (b.notes ? "<br>📝 " + D.esc(b.notes) : "") +
         "</div>" +
