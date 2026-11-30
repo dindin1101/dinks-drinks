@@ -1,0 +1,76 @@
+# Soft opening: December 1–7, 2026
+
+## What is implemented
+- Promo selected by BOOKING/PLAY date, not date of payment/submission.
+- Court PHP150 per court/hour; Open Play PHP100 per player/session. Regular
+  rates automatically return for December8 onward (court250, Open Play150).
+- Promo venue hours 16:00–23:30. Existing booking units are whole hours. Last
+  full-hour rental is 22:00–23:00; the 23:00–23:30 portion is NOT offered/charged
+  as a full hour. Half-hour sales/pricing remain pending owner confirmation.
+- Court1 remains rental; Courts2/3 rental until18:00, Open Play18:00–22:00.
+  Open Play schedule is intentionally retained from the previous instruction;
+  the new venue hours do not silently lengthen the Open Play session.
+- Paddle80 and ball50 are NOT discounted. Ball remains a counter purchase.
+- Date-specific rate notice/slot grid, announcement on Home and Booking.
+- SQL computes date-specific rates/hours; tampered/out-of-window totals rejected.
+- Existing bookings retain recorded amounts on confirmation/cancellation; no
+  silent repricing/refunds. No automated new promo email blast is sent.
+- v3 executes only at submission, never reuses tokens, preserves the honeypot,
+  fails closed on missing keys, verifies score>=0.5 (configurable), action
+  create_booking, hostname and fresh timestamp. No checkbox; badge is not hidden.
+
+## Required owner account setup (cannot be done from repository access)
+1. Existing Google reCAPTCHA account -> create a NEW registration, Score based v3.
+   Label Dinks Drinks Booking v3; domain dinksndrinks.vercel.app; existing project.
+   Keep old v2 registration untouched until rollout is complete.
+2. Provide the PUBLIC site key for assets/js/config.js RECAPTCHA_SITE_KEY (currently
+   empty intentionally). Never send secret key in chat or put it in code.
+3. In Supabase secrets save the NEW matching v3 secret as RECAPTCHA_SECRET_KEY.
+   Keep RECAPTCHA_HOSTNAME=dinksndrinks.vercel.app and
+   BOOKING_ORIGIN=https://dinksndrinks.vercel.app. Optional RECAPTCHA_MIN_SCORE=0.5.
+   Coordinate this change with Edge deployment; old v2 uses a different secret.
+4. In SQL Editor run supabase/updates/20261103_rates_and_promo.sql as one new query.
+   It combines migration010+011 transactionally; do not rerun whole schema.sql.
+   Future Court2/3 evening claims cause a preflight error for staff review, never
+   automatic deletion/cancellation. Existing booking amounts are not rewritten.
+5. Update create-booking/index.ts and email helper. For the Dashboard, index.ts
+   imports ./file2.ts (contents from _shared/booking-email.ts). Keep JWT OFF.
+6. Update send-booking-emails helper file2.ts too for the new diagnostic logs;
+   it retains signed Google admin authorization. No change to email secrets.
+7. Apps Script Code.gs: replace handler with current file and edit existing
+   deployment to New version, same URL. This PR fixes email date/midnight format.
+8. Only merge/deploy frontend after the public v3 key and backend are ready.
+   Local tests/mock verification are NOT live Google verification/Gmail delivery.
+
+## Email investigation
+Existing Apps Script signed-mail tests pass locally, but latest live delivery is
+not confirmed. Sender helper now logs safe setup/claim/send/state outcomes without
+recipients, tokens, payloads or secret values. Watch create-booking and worker logs:
+- setup unavailable -> check URL/secret privately (no values in log)
+- unauthorized -> matching signing secrets/existing Apps Script deployment
+- invalid -> payload validation/new handler version
+- quota/busy -> retry same job later; never generate a fresh job to bypass cap
+- uncertain/send_failed -> manual review in Apps Script; do not blindly resend
+- sent -> sender acceptance, not proof of inbox delivery
+Admin Retry queued emails still does not promise inbox delivery. No cron added.
+
+Read-only SQL for staff (no email/address/payload exposure):
+```sql
+select booking_ref, payload->>'status' as email_type, state, attempts,
+       created_at at time zone 'Asia/Manila' as created_ph
+from public.booking_email_outbox order by created_at desc limit 10;
+```
+
+## Five deployment acceptance tests
+1. Dec1 and Dec7 selected: court150/Open Play100, 4PM opening, displayed closing
+   11:30PM, last rental22–23. Before4PM and23–24 rejected in frontend AND SQL.
+2. Nov30/Dec8: regular250/150 and standard hours; stale promo/regular totals fail.
+3. Promo Open Play: Courts2/3,18–22, pax*100; Court1 rental separate; paddle80 extra.
+4. Live v3 action/score/domain verification succeeds for a genuine test and rejects
+   absent/invalid/expired/wrong-action tokens without creating a booking.
+5. New OTC reference -> received email -> admin confirmed -> second email. Verify
+   branded email, date, correct promo total, Inbox/Spam, public nickname only, no
+   third notification on status toggles. Do not use real GCash for this test.
+
+Modified files and full sources are in the PR; no static-host API routes or new
+website build dependencies. Test-only PGlite/TypeScript remain outside repository.

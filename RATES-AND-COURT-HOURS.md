@@ -22,10 +22,9 @@ private. Dates display as Nov. 03, 2026; stored booking dates stay YYYY-MM-DD, n
 conversions. Native browser date-picker appearance remains browser/locale-dependent.
 Money display includes two decimals. Midnight is correctly shown as 12AM in emails.
 
-CAPTCHA: owner subsequently explicitly requested removal. See NO-CAPTCHA-UPDATE.md.
-No CAPTCHA widget/token or Google verification call remains. Honeypot, database
-throttling, origin check, price validation, proof checks and atomic booking rules
-remain; bot resistance is weaker without CAPTCHA.
+CAPTCHA: owner selected reCAPTCHA v3. See SOFT-OPENING-SETUP.md. A new v3
+public site key and matching server secret are required. No checkbox; action,
+score, hostname and token age are verified server-side. No unverified fallback.
 
 ## Deployment order
 1. Supabase SQL Editor: apply ONLY migration
@@ -49,7 +48,7 @@ remain; bot resistance is weaker without CAPTCHA.
 4. Mixed-case name/nickname becomes Proper Case. Date summaries/email show
    Nov. 03, 2026 format; public board reveals only confirmed chosen nicknames.
 5. Paddle1 adds80 in flat mode; ball is a counter-price notice and not included.
-   No CAPTCHA is required; keep the honeypot blank and verify email delivery and
+   Fresh background v3 verification is required; verify email delivery and
    max-two limit on a NEW reference, not repeated status toggles.
 
 Local tests cover SQL rates, exclusions, dawn/midnight, proper case, price tampering,

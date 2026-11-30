@@ -31,6 +31,7 @@
     </nav>
   </div>
 </header>
+<aside id="promoBanner" class="soft-opening-banner" aria-label="Soft opening promotion"><div class="wrap"><span>SOFT OPENING · DECEMBER 1–7, 2026</span><p>Rent a court: ₱150/hour · Open Play: ₱100/person</p><small>Venue hours: 4:00–11:30 PM during promo dates. Open Play: Courts 2 &amp; 3, 6–10 PM. Paddle and ball charges are separate.</small></div></aside>
 
 <div id="demoBanner" class="demo-banner" hidden>
   🧪 <strong>Demo mode</strong> — Supabase not connected yet, bookings are saved only in this browser. See <strong>README.md</strong> to go live.
@@ -73,10 +74,11 @@
             <p class="sel-date-label">Selected: <strong id="selDateLabel">—</strong></p>
           </div>
 
+          <p id="selectedRateNotice" class="hint"></p>
           <!-- STEP 3A: court slots -->
           <div class="panel" id="courtPanel">
             <h3 class="panel-title"><span class="pstep">3</span> Pick your court &amp; time</h3>
-            <p class="hint">Court 1: 5 AM–midnight. Courts 2 &amp; 3: rental before 6 PM; Open Play 6–10 PM. Tap a green slot to select it. You can pick multiple hours — even on different courts.</p>
+            <p id="courtHoursHint" class="hint">Court 1: 5 AM–midnight. Courts 2 &amp; 3: rental before 6 PM; Open Play 6–10 PM. Tap a green slot to select it. You can pick multiple hours — even on different courts.</p>
             <div class="legend">
               <span><i class="lg lg-free"></i> Available</span>
               <span><i class="lg lg-sel"></i> Selected</span>
@@ -205,6 +207,7 @@
             <label for="bookingWebsite">Leave this field empty</label>
             <input id="bookingWebsite" type="text" tabindex="-1" autocomplete="off">
           </div>
+          <p class="hint">Protected by background reCAPTCHA verification. No checkbox is required.</p>
           <p id="formError" class="form-error" hidden></p>
         </div>
 

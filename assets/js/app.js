@@ -35,6 +35,8 @@
   /* ---------- static texts from settings ---------- */
   function applySettingsTexts() {
     var s = state.settings;
+    if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
+    if ($("selectedRateNotice")) $("selectedRateNotice").textContent = s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Venue 4–11:30 PM. Last full-hour rental: 10–11 PM. Open Play remains 6–10 PM, Courts 2 & 3." : "Regular rates apply to this booking date. Soft opening promo: December 1–7, 2026 only.";
     if ($("heroCourts")) $("heroCourts").textContent = s.courts + " courts";
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     if ($("chipOpenRate")) $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
@@ -44,6 +46,7 @@
     if ($("rateCourt")) $("rateCourt").textContent = D.peso(s.court_rate);
     if ($("rateOpen")) $("rateOpen").textContent = D.peso(s.openplay_rate);
     if ($("paddlePriceUnit")) $("paddlePriceUnit").textContent = s.paddle_per === "hour" ? " / paddle / hour" : " / paddle / booking";
+    if ($("courtHoursHint")) $("courtHoursHint").textContent = "Court 1: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Courts 2 & 3: rental before 6 PM; Open Play 6–10 PM. Full-hour rentals only; no slot may run beyond closing.";
     if ($("rateBall")) $("rateBall").textContent = D.peso(s.ball_rate);
     if ($("bookingBallRate")) $("bookingBallRate").textContent = D.peso(s.ball_rate);
     if ($("ratePaddle")) $("ratePaddle").textContent = D.peso(s.paddle_rate);
@@ -91,6 +94,8 @@
 
   function setDate(iso) {
     state.date = iso;
+    state.settings = D.settingsForDate(state.baseSettings, iso);
+    applySettingsTexts();
     state.selected = {};
     document.querySelectorAll(".date-chip").forEach(function (c) {
       c.classList.toggle("is-active", c.dataset.date === iso);
@@ -146,7 +151,7 @@
     grid.style.gridTemplateColumns = "88px repeat(" + s.courts + ", 1fr)";
     var html = '<div></div>';
     for (var c = 1; c <= s.courts; c++) html += '<div class="slot-head">Court ' + c + "</div>";
-    for (var h = s.court_open_hour; h < s.court_close_hour; h++) {
+    for (var h = s.court_open_hour; h + 1 <= s.court_close_hour; h++) {
       html += '<div class="slot-time">' + D.hourShort(h) + "–" + D.hourShort(h + 1) + "</div>";
       for (var cc = 1; cc <= s.courts; cc++) {
         var key = cc + "-" + h;
@@ -439,7 +444,7 @@
       }
       booking.booking_ref = state.attemptRef;
 
-      return D.createBooking(booking, protection).then(function (res) {
+      return window.DND_SECURITY.protect().then(function (verified) { return D.createBooking(booking, verified); }).then(function (res) {
         window.DND_SECURITY.reset();
         btn.disabled = false; btn.textContent = "✅ Confirm Booking";
         if (!res.ok) {
@@ -498,7 +503,8 @@
   /* ---------- init ---------- */
   function init() {
     D.loadSettings().then(function (settings) {
-      state.settings = settings;
+      state.baseSettings = settings;
+      state.settings = D.settingsForDate(settings, state.date);
       if (settings.openplay_sessions && settings.openplay_sessions.length) {
         state.sessionId = settings.openplay_sessions[settings.openplay_sessions.length - 1].id;
       }

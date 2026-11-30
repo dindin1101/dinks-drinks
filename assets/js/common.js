@@ -28,6 +28,10 @@
     court_close_hour: 24,                   // Court 1 ends at midnight
     open_hour: 18,                          // 6:00 PM — open play start
     close_hour: 22,                         // last game ends 10:00 PM
+    promo_enabled: true,
+    promo_start: "2026-12-01", promo_end: "2026-12-07",
+    promo_court_rate: 150, promo_openplay_rate: 100,
+    promo_open_hour: 16, promo_close_hour: 23.5,
     court_rate: 250,                        // ₱ per court per hour
     openplay_rate: 150,                     // ₱ per person per session
     paddle_rate: 80,                       // ₱ per paddle
@@ -52,16 +56,23 @@
     return new Date(p[0], p[1] - 1, p[2]);
   }
   function hourLabel(h) {
-    var hh = ((h + 11) % 12) + 1;
-    var ap = h < 12 || h === 24 ? "AM" : "PM";
-    if (h === 24) hh = 12;
-    return hh + ":00 " + ap;
+    var hh = Math.floor(h) % 24;
+    var minutes = Math.round((h - Math.floor(h)) * 60);
+    return (hh % 12 || 12) + ":" + pad(minutes) + " " + (hh < 12 ? "AM" : "PM");
   }
   function hourShort(h) {
-    var hh = ((h + 11) % 12) + 1;
-    var ap = h < 12 || h === 24 ? "AM" : "PM";
-    if (h === 24) hh = 12;
-    return hh + ap;
+    return hourLabel(h).replace(":00", "").replace(" ", "");
+  }
+  function settingsForDate(settings, date) {
+    var s = Object.assign({}, settings);
+    s.promo_active = !!s.promo_enabled && date >= s.promo_start && date <= s.promo_end;
+    if (s.promo_active) {
+      s.court_rate = Number(s.promo_court_rate);
+      s.openplay_rate = Number(s.promo_openplay_rate);
+      s.court_open_hour = Number(s.promo_open_hour);
+      s.court_close_hour = Number(s.promo_close_hour);
+    }
+    return s;
   }
   function properName(value) {
     return String(value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase().replace(/(^|[\s'-])([^\s'-])/g, function (_, gap, letter) { return gap + letter.toLocaleUpperCase(); });
@@ -331,7 +342,7 @@
   window.DND = {
     HAS_SUPABASE: HAS_SUPABASE,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    properName: properName, peso: peso, pad: pad, isoDate: isoDate, parseISODate: parseISODate,
+    settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, parseISODate: parseISODate,
     hourLabel: hourLabel, hourShort: hourShort, friendlyDate: friendlyDate,
     uid: uid, makeRef: makeRef, esc: esc,
     getSupabase: getSupabase,

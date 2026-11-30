@@ -1,3 +1,6 @@
+> SUPERSEDED: Owner selected reCAPTCHA v3. See SOFT-OPENING-SETUP.md.
+> The current branch requires v3 server verification; no bypass is active.
+
 # Owner-requested CAPTCHA removal
 
 The booking flow no longer loads Google reCAPTCHA or requires a token. Frontend

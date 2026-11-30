@@ -9,3 +9,14 @@ assert.equal(D.DEFAULT_SETTINGS.court_open_hour,5);assert.equal(D.DEFAULT_SETTIN
 assert.equal(D.DEFAULT_SETTINGS.openplay_rate,150);assert.equal(D.DEFAULT_SETTINGS.paddle_rate,80);assert.equal(D.DEFAULT_SETTINGS.ball_rate,50);
 assert.equal(D.hourLabel(24),'12:00 AM');
 console.log('PASS: requested rates, two-decimal prices, local Nov. 03, 2026 format, proper case and midnight label');
+
+for(const date of ['2026-12-01','2026-12-07']) {
+ const s=D.settingsForDate(D.DEFAULT_SETTINGS,date);
+ assert.equal(s.court_rate,150);assert.equal(s.openplay_rate,100);
+ assert.equal(s.court_open_hour,16);assert.equal(s.court_close_hour,23.5);
+ assert.equal(s.openplay_sessions[0].start_hour,18);
+}
+for(const date of ['2026-11-30','2026-12-08']) assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,date).court_rate,250);
+assert.equal(D.hourLabel(23.5),'11:30 PM');
+assert.equal(D.DEFAULT_SETTINGS.court_rate,250);
+console.log('PASS: date-aware promo settings, inclusive boundaries, regular-rate restoration and 11:30 PM label');

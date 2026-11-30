@@ -373,3 +373,5 @@ body.nav-open .admin-side{transform:none}
 .court-on-court-name>span{display:block;font-weight:400}
 
 .court-allocation{margin:0 18px 14px;padding:8px 10px;border-radius:8px;background:#edf5dc;color:#355731;font-size:.75rem;font-weight:400}
+.soft-opening-banner{background:#edf5dc;color:#1f3a57;padding:18px 0;border-bottom:1px solid #c9ddb0}
+.soft-opening-banner span{font-size:.7rem;letter-spacing:.12em;font-weight:500}.soft-opening-banner p{margin:6px 0;font-size:1rem;font-weight:400}.soft-opening-banner small{display:block;font-size:.76rem;line-height:1.7}
