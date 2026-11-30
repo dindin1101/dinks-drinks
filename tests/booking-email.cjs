@@ -48,6 +48,8 @@ assert(lastMail.htmlBody.includes('Custom welcome &lt;text&gt; &amp; instruction
 assert(!lastMail.htmlBody.includes('Custom welcome <text>'));
 assert(lastMail.htmlBody.includes('Philippine time (UTC+8)'));
 assert(lastMail.htmlBody.includes('PHP 250.00'));
+assert(lastMail.htmlBody.includes('Dec. 01, 2026'));
+assert(lastMail.body.includes('Dec. 01, 2026'));
 assert(!lastMail.htmlBody.includes('non-refundable'));
 for (const status of ['pending','confirmed','cancelled']) {
   assert.equal(call(envelope({...job,id:crypto.randomUUID(),status})).ok,true);
@@ -57,3 +59,8 @@ for (const status of ['pending','confirmed','cancelled']) {
   if(status==='pending' && process.env.EMAIL_PREVIEW_PATH) fs.writeFileSync(process.env.EMAIL_PREVIEW_PATH,lastMail.htmlBody);
 }
 console.log('PASS: branded HTML for all statuses, plain-text fallback, escaped editable text, fixed safety notices');
+
+assert.equal(call(envelope({...job,id:crypto.randomUUID(),type:'openplay',start_hour:18,end_hour:23,slots:[]})).ok,true);
+assert(lastMail.body.includes('6:00 PM–11:00 PM'));
+assert(lastMail.htmlBody.includes('6:00 PM–11:00 PM'));
+console.log('PASS: Open Play23:00 whole-hour end in HTML/plain-text email');

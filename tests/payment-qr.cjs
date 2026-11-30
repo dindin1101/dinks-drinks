@@ -1,0 +1,11 @@
+const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const html=fs.readFileSync('booking.html','utf8');
+const details=html.match(/<details id="gcashQrBox"[\s\S]*?<\/details>/)[0];
+assert(!/^<details[^>]*\sopen(?:\s|>)/.test(details));
+assert(details.includes('Click to view / scan GCash QR code'));
+assert(!/<img[^>]*\ssrc=/.test(details));
+assert(details.includes('gcashQrDownload'));
+assert(details.includes('does not reserve your slot or verify payment'));
+const image=fs.readFileSync('assets/img/gcash-payment-qr.jpg');
+assert.equal(image[0],255);assert.equal(image[1],216);
+console.log('PASS: QR panel closed by default, lazy image, open/save link, payment caution; JPEG sha256 '+crypto.createHash('sha256').update(image).digest('hex'));

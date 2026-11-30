@@ -371,3 +371,13 @@ body.nav-open .admin-side{transform:none}
 .court-on-court-name{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:74%;max-width:260px;box-sizing:border-box;text-align:center;color:#fff;background:rgba(17,38,60,.94);border:1px solid rgba(255,255,255,.35);border-radius:10px;padding:12px 10px;overflow-wrap:anywhere;font-size:.95rem;line-height:1.45;pointer-events:none}
 .court-on-court-name small{display:block;font-size:.55rem;letter-spacing:.12em;color:#cfdfb3;margin-bottom:5px}
 .court-on-court-name>span{display:block;font-weight:400}
+
+.court-allocation{margin:0 18px 14px;padding:8px 10px;border-radius:8px;background:#edf5dc;color:#355731;font-size:.75rem;font-weight:400}
+.soft-opening-banner{background:#edf5dc;color:#1f3a57;padding:18px 0;border-bottom:1px solid #c9ddb0}
+.soft-opening-banner span{font-size:.7rem;letter-spacing:.12em;font-weight:500}.soft-opening-banner p{margin:6px 0;font-size:1rem;font-weight:400}.soft-opening-banner small{display:block;font-size:.76rem;line-height:1.7}
+.payment-qr summary{cursor:pointer;padding:12px 0;font-weight:400;text-decoration:underline;text-underline-offset:4px}.payment-qr summary:focus-visible{outline:2px solid #70a43e;outline-offset:4px}.payment-qr img{max-width:340px;width:100%;height:auto}.payment-qr[open]{padding-bottom:12px}
+
+.selected-rate-notice{border:1px solid #c9ddb0;background:#f1f7e5;border-radius:10px;padding:12px 14px;color:#234336;font-size:.82rem;line-height:1.7;font-weight:400;margin:12px 0}.selected-rate-notice:empty{display:none}
+.slot-head small{display:block;font-size:.62rem;font-weight:400;line-height:1.4;color:#71808d;margin-top:3px}.slot-btn.is-coming-soon{background:#edf0f3;border-color:#dce2e7;color:#73818e;cursor:not-allowed;font-weight:400;text-decoration:none;line-height:1.35;white-space:normal}.slot-btn.is-openplay{background:#e7eff8;border-color:#c6d6e7;color:#36597c;cursor:not-allowed;text-decoration:none;font-weight:400;white-space:normal;line-height:1.35}
+
+.lg-openplay{background:#e7eff8;border-color:#c6d6e7}

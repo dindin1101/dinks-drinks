@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dinks &amp; Drinks Pickleball Zone — Court Booking | Naguilian, Isabela</title>
-<meta name="description" content="Book a pickleball court or join open play at Dinks & Drinks Pickleball Zone, Brgy. Magsaysay, Naguilian, Isabela. ₱250 per court per hour. Paddle rental ₱100. Open play 6–10 PM daily. GCash or over-the-counter payment.">
+<meta name="description" content="Book a pickleball court or join open play at Dinks & Drinks Pickleball Zone, Brgy. Magsaysay, Naguilian, Isabela. ₱250 per court per hour. Paddle rental ₱80. Open play 6–11:30 PM daily. GCash or over-the-counter payment.">
 <link rel="icon" type="image/png" href="assets/img/logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -31,6 +31,7 @@
     </nav>
   </div>
 </header>
+<aside id="promoBanner" class="soft-opening-banner" aria-label="Soft opening promotion"><div class="wrap"><span>SOFT OPENING · DECEMBER 1–7, 2026</span><p>Rent a court: ₱150/hour · Open Play: ₱100/person</p><small>Venue hours: 4:00–11:30 PM during promo dates. Two courts open: Court 1 rental · Court 2 Open Play (6–11:30 PM). Court 3 unavailable. Paddle and ball charges are separate.</small></div></aside>
 
 <div id="demoBanner" class="demo-banner" hidden>
   🧪 <strong>Demo mode</strong> — Supabase not connected yet, bookings are saved only in this browser. See <strong>README.md</strong> to go live.
@@ -57,7 +58,7 @@
               <button type="button" class="type-btn" id="typeOpen" data-type="openplay">
                 <span class="t-ico">👥</span>
                 <span class="t-main">Open Play</span>
-                <span class="t-sub" id="typeOpenSub">₱100 per person / session</span>
+                <span class="t-sub" id="typeOpenSub">₱150.00 per person / session</span>
               </button>
             </div>
           </div>
@@ -73,15 +74,19 @@
             <p class="sel-date-label">Selected: <strong id="selDateLabel">—</strong></p>
           </div>
 
+          <p id="selectedRateNotice" class="selected-rate-notice"></p>
           <!-- STEP 3A: court slots -->
           <div class="panel" id="courtPanel">
             <h3 class="panel-title"><span class="pstep">3</span> Pick your court &amp; time</h3>
-            <p class="hint">Tap a green slot to select it. You can pick multiple hours — even on different courts.</p>
+            <p id="courtRateNotice" class="selected-rate-notice" role="status"></p>
+            <p id="courtHoursHint" class="hint">Court 1: 5 AM–midnight. Courts 2 &amp; 3: rental before 6 PM; Open Play 6–11:30 PM. Tap a green slot to select it. You can pick multiple hours — even on different courts.</p>
             <div class="legend">
               <span><i class="lg lg-free"></i> Available</span>
               <span><i class="lg lg-sel"></i> Selected</span>
               <span><i class="lg lg-booked"></i> Booked</span>
               <span><i class="lg lg-past"></i> Past</span>
+              <span><i class="lg lg-openplay"></i> Open Play</span>
+              <span><i class="lg lg-past"></i> Coming soon</span>
             </div>
             <div id="slotGrid" class="slot-grid" aria-live="polite"></div>
             <p id="slotMsg" class="hint warn" hidden></p>
@@ -109,7 +114,7 @@
               <button type="button" class="yn-btn is-active" id="paddleNo">❌ No, I have my own</button>
             </div>
             <div class="field-row" id="paddleQtyRow" hidden>
-              <label for="paddleQty">How many paddles? <span class="hint-inline" id="paddleRateHint">(₱100 each)</span></label>
+              <label for="paddleQty">How many paddles? <span class="hint-inline" id="paddleRateHint">(₱80.00 each)</span></label>
               <div class="stepper">
                 <button type="button" class="step-btn" id="paddleMinus" aria-label="Fewer paddles">−</button>
                 <input type="number" id="paddleQty" min="1" max="20" value="2">
@@ -118,6 +123,7 @@
             </div>
           </div>
 
+          <p class="hint">Buy a ball at the counter: <span id="bookingBallRate">₱50.00</span> each. Not included in the booking total.</p>
           <!-- STEP 5: details -->
           <div class="panel">
             <h3 class="panel-title"><span class="pstep">5</span> Your details</h3>
@@ -175,11 +181,13 @@
                 <button type="button" class="btn btn-dark btn-sm" id="copyGcashBtn">📋 Copy</button>
               </div>
               <p class="gcash-name">Account name: <strong id="gcashName">DINKS N DRINKS</strong></p>
-              <div id="gcashQrBox" class="payment-qr" hidden>
-                <p><strong>Scan with GCash to pay</strong></p>
+              <details id="gcashQrBox" class="payment-qr" hidden>
+                <summary>Click to view / scan GCash QR code</summary>
                 <img id="gcashQrImage" alt="Business GCash payment QR code">
-                <p class="hint">On the same phone? Save the QR image, then open GCash → Scan QR → Upload. Check the account name and amount before paying.</p>
-              </div>
+                <p id="gcashQrError" class="hint" role="status" hidden>QR image could not load. Please contact the team before paying.</p>
+                <a id="gcashQrDownload" class="btn btn-ghost btn-sm" target="_blank" rel="noopener" download="dinks-drinks-gcash.jpg">Open / save QR image</a>
+                <p class="hint">On the same phone? Save the QR image, then open GCash → Scan QR → Upload. Verify the recipient and amount in GCash before paying. Showing this QR does not reserve your slot or verify payment.</p>
+              </details>
               <p class="gcash-step">2️⃣ Enter the <strong>GCash Reference Number</strong> from your receipt:</p>
               <div class="field">
                 <input type="text" id="gcashRef" placeholder="e.g. 1234 567 891011" inputmode="numeric">
@@ -204,8 +212,6 @@
             <label for="bookingWebsite">Leave this field empty</label>
             <input id="bookingWebsite" type="text" tabindex="-1" autocomplete="off">
           </div>
-          <div id="bookingCaptcha" aria-label="Booking spam protection"></div>
-          <p id="captchaNotice" class="hint" role="status"></p>
           <p id="formError" class="form-error" hidden></p>
         </div>
 

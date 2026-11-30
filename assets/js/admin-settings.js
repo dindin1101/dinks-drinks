@@ -16,7 +16,40 @@
       $("setEmailFooter").value.trim() + "\n\nIf you did not make this booking, contact us. Do not send passwords or verification codes.";
   }
 
+  var promoFields = {
+    promo_start: "setPromoStart", promo_end: "setPromoEnd",
+    promo_court_rate: "setPromoCourtRate", promo_openplay_rate: "setPromoOpenRate",
+    promo_open_hour: "setPromoOpenHour", promo_close_hour: "setPromoCloseHour"
+  };
+  function readPromo(openH, closeH) {
+    var promo = { promo_enabled: $("setPromoEnabled").value === "true" };
+    Object.keys(promoFields).forEach(function (key) {
+      var value = $(promoFields[key]).value;
+      promo[key] = key === "promo_start" || key === "promo_end" ? value : (value.trim() === "" ? NaN : Number(value));
+    });
+    function validDate(value) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      var date = new Date(value + "T00:00:00Z");
+      return isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
+    if (!validDate(promo.promo_start) || !validDate(promo.promo_end) || promo.promo_end < promo.promo_start) {
+      ADMIN.toast("Choose valid promo dates. The last date must be on or after the first."); return null;
+    }
+    if ([promo.promo_court_rate, promo.promo_openplay_rate].some(function (n) { return !isFinite(n) || n <= 0 || n > 1000000 || n % 1 !== 0; })) {
+      ADMIN.toast("Enter promo rates greater than zero, in whole pesos."); return null;
+    }
+    if (!(promo.promo_open_hour >= 0 && promo.promo_open_hour % 1 === 0 && promo.promo_close_hour > promo.promo_open_hour && promo.promo_close_hour <= 24 && promo.promo_close_hour % 1 === 0)) {
+      ADMIN.toast("Check promo venue hours. Use whole-hour opening and closing times."); return null;
+    }
+    if (promo.promo_enabled && (openH < promo.promo_open_hour || closeH > promo.promo_close_hour)) {
+      ADMIN.toast("Open Play session times must fit within the promo venue hours."); return null;
+    }
+    return promo;
+  }
+
   function fillForm(s) {
+    $("setPromoEnabled").value = s.promo_enabled ? "true" : "false";
+    Object.keys(promoFields).forEach(function (key) { $(promoFields[key]).value = s[key]; });
     Object.keys(emailFields).forEach(function (status) { $(emailFields[status]).value = s["email_" + status + "_message"] || D.DEFAULT_SETTINGS["email_" + status + "_message"]; });
     $("setEmailFooter").value = s.email_footer || D.DEFAULT_SETTINGS.email_footer;
     $("setGcashQr").value = s.gcash_qr_url || "";
@@ -25,6 +58,7 @@
     $("setCourtRate").value = s.court_rate;
     $("setOpenRate").value = s.openplay_rate;
     $("setPaddleRate").value = s.paddle_rate;
+    $("setBallRate").value = s.ball_rate == null ? 50 : s.ball_rate;
     $("setPaddlePer").value = s.paddle_per;
     $("setCourts").value = s.courts;
     $("setCapacity").value = s.openplay_capacity;
@@ -36,8 +70,8 @@
   }
 
   function save() {
-    var rates = [Number($("setCourtRate").value), Number($("setOpenRate").value), Number($("setPaddleRate").value)];
-    if (["setCourtRate", "setOpenRate", "setPaddleRate"].some(function (id) { return $(id).value.trim() === ""; }) || rates.some(function (n) { return !isFinite(n) || n < 0 || n > 1000000 || n % 1 !== 0; }) || rates[0] <= 0 || rates[1] <= 0) {
+    var rates = [Number($("setCourtRate").value), Number($("setOpenRate").value), Number($("setPaddleRate").value), Number($("setBallRate").value)];
+    if (["setCourtRate", "setOpenRate", "setPaddleRate", "setBallRate"].some(function (id) { return $(id).value.trim() === ""; }) || rates.some(function (n) { return !isFinite(n) || n < 0 || n > 1000000 || n % 1 !== 0; }) || rates[0] <= 0 || rates[1] <= 0 || rates[3] <= 0) {
       ADMIN.toast("Enter rates in whole pesos. Court and Open Play rates must be greater than zero; paddle rental may be zero."); return;
     }
     var texts = {};
@@ -59,15 +93,19 @@
     if (!(openH >= 0 && closeH > openH && closeH <= 24)) {
       ADMIN.toast("⚠️ Check the open play hours (end must be after start)."); return;
     }
+    var promo = readPromo(openH, closeH);
+    if (!promo) return;
     var qr = $("setGcashQr").value.trim();
-    if (qr && !/^https:\/\//i.test(qr)) { ADMIN.toast("Use an HTTPS QR image URL."); return; }
-    var next = Object.assign({}, settings, texts, {
+    if (qr && !D.safeQrUrl(qr)) { ADMIN.toast("Use an HTTPS image URL or a local /assets/ image path."); return; }
+    var next = Object.assign({}, settings, texts, promo, {
       gcash_qr_url: qr,
       gcash_number: $("setGcashNumber").value.trim(),
       gcash_name: $("setGcashName").value.trim(),
       court_rate: rates[0],
       openplay_rate: rates[1],
       paddle_rate: rates[2],
+      ball_rate: rates[3],
+      openplay_sessions: [{ id: "openplay", label: "Open Play", start_hour: openH, end_hour: closeH }],
       paddle_per: $("setPaddlePer").value,
       courts: Number($("setCourts").value) || 3,
       openplay_capacity: Number($("setCapacity").value) || 24,

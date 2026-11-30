@@ -21,26 +21,33 @@
     contact_number: "+63 917 708 2805",
     facebook_url: "https://www.facebook.com/dinksNdrinks",
     messenger_url: "https://m.me/dinksNdrinks",
+    gcash_qr_url: "/assets/img/gcash-payment-qr.jpg",
     gcash_number: "0917 708 2805",          // from FB page contact — VERIFY this is your GCash number in Admin!
     gcash_name: "Dinks & Drinks Pickleball Zone", // VERIFY exact GCash account name in Admin!
-    courts: 3,
-    court_open_hour: 8,                     // 8:00 AM — court rentals start
-    court_close_hour: 17,                   // last court game ends 5:00 PM
+    courts: 2,
+    court_open_hour: 5,                     // 5:00 AM — court rentals start
+    court_close_hour: 24,                   // Court 1 ends at midnight
     open_hour: 18,                          // 6:00 PM — open play start
-    close_hour: 22,                         // last game ends 10:00 PM
+    close_hour: 23,                         // Open Play ends 11:00 PM
+    promo_enabled: true,
+    promo_start: "2026-12-01", promo_end: "2026-12-07",
+    promo_court_rate: 150, promo_openplay_rate: 100,
+    promo_courts: 2,
+    promo_open_hour: 16, promo_close_hour: 23,
     court_rate: 250,                        // ₱ per court per hour
-    openplay_rate: 100,                     // ₱ per person per session
-    paddle_rate: 100,                       // ₱ per paddle
+    openplay_rate: 150,                     // ₱ per person per session
+    paddle_rate: 80,                       // ₱ per paddle
+    ball_rate: 50,                         // Purchase at counter; not included in booking total
     paddle_per: "booking",                  // "booking" = flat per paddle | "hour" = per paddle per hour
-    openplay_capacity: 24,                  // max players per open play session (all courts)
+    openplay_capacity: 24,                  // total players per Open Play session (Courts 2 and 3)
     openplay_sessions: [
-      { id: "openplay", label: "Open Play", start_hour: 18, end_hour: 22 }
+      { id: "openplay", label: "Open Play", start_hour: 18, end_hour: 23 }
     ]
   };
 
   /* ---------------- helpers ---------------- */
   function peso(n) {
-    return "₱" + Number(n || 0).toLocaleString("en-PH", { maximumFractionDigits: 0 });
+    return "₱" + Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   }
   function pad(n) { return String(n).padStart(2, "0"); }
   function isoDate(d) {
@@ -51,21 +58,41 @@
     return new Date(p[0], p[1] - 1, p[2]);
   }
   function hourLabel(h) {
-    var hh = ((h + 11) % 12) + 1;
-    var ap = h < 12 || h === 24 ? "AM" : "PM";
-    if (h === 24) hh = 12;
-    return hh + ":00 " + ap;
+    var hh = Math.floor(h) % 24;
+    var minutes = Math.round((h - Math.floor(h)) * 60);
+    return (hh % 12 || 12) + ":" + pad(minutes) + " " + (hh < 12 ? "AM" : "PM");
   }
   function hourShort(h) {
-    var hh = ((h + 11) % 12) + 1;
-    var ap = h < 12 || h === 24 ? "AM" : "PM";
-    if (h === 24) hh = 12;
-    return hh + ap;
+    return hourLabel(h).replace(":00", "").replace(" ", "");
+  }
+  function settingsForDate(settings, date) {
+    var s = Object.assign({}, settings);
+    s.promo_active = !!s.promo_enabled && date >= s.promo_start && date <= s.promo_end;
+    if (s.promo_active) {
+      s.courts = Number(s.promo_courts || 2);
+      s.court_rate = Number(s.promo_court_rate);
+      s.openplay_rate = Number(s.promo_openplay_rate);
+      s.court_open_hour = Number(s.promo_open_hour);
+      s.court_close_hour = Number(s.promo_close_hour);
+    }
+    return s;
+  }
+  function openPlayCourt(s, court) {
+    return s.promo_active ? court === 2 : court === 2 || court === 3;
+  }
+  function rentalBlocked(s, court, hour) {
+    if (!openPlayCourt(s, court)) return false;
+    return s.promo_active ? true : hour >= s.open_hour;
+  }
+  function safeQrUrl(value) {
+    return typeof value === "string" && (/^https:\/\//i.test(value) || /^\/assets\/[A-Za-z0-9_\/-]+\.(?:png|jpe?g|webp)$/i.test(value));
+  }
+  function properName(value) {
+    return String(value || "").trim().replace(/\s+/g, " ").toLocaleLowerCase().replace(/(^|[\s'-])([^\s'-])/g, function (_, gap, letter) { return gap + letter.toLocaleUpperCase(); });
   }
   function friendlyDate(s) {
-    return parseISODate(s).toLocaleDateString("en-PH", {
-      weekday: "long", month: "long", day: "numeric", year: "numeric"
-    });
+    var p = s.split("-");
+    return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(p[1])-1] + ". " + p[2] + ", " + p[0];
   }
   function uid() {
     return Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -328,7 +355,7 @@
   window.DND = {
     HAS_SUPABASE: HAS_SUPABASE,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    peso: peso, pad: pad, isoDate: isoDate, parseISODate: parseISODate,
+    openPlayCourt: openPlayCourt, rentalBlocked: rentalBlocked, safeQrUrl: safeQrUrl, settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, parseISODate: parseISODate,
     hourLabel: hourLabel, hourShort: hourShort, friendlyDate: friendlyDate,
     uid: uid, makeRef: makeRef, esc: esc,
     getSupabase: getSupabase,

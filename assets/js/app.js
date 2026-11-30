@@ -35,15 +35,21 @@
   /* ---------- static texts from settings ---------- */
   function applySettingsTexts() {
     var s = state.settings;
+    if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
+    if ($("selectedRateNotice")) $("selectedRateNotice").textContent = s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Venue 4–11:00 PM. Last full-hour rental: 10–11 PM. Two courts open: Court 1 rental, Court 2 Open Play 6–11:00 PM; Court 3 unavailable." : "Regular rates apply to this booking date. Soft opening promo: December 1–7, 2026 only.";
     if ($("heroCourts")) $("heroCourts").textContent = s.courts + " courts";
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     if ($("chipOpenRate")) $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
     if ($("chipPaddleRate")) $("chipPaddleRate").textContent = D.peso(s.paddle_rate) + (s.paddle_per === "hour" ? "/hr" : "/booking");
-    if ($("chipCourtHours")) $("chipCourtHours").textContent = D.hourLabel(s.court_open_hour) + " – " + D.hourLabel(s.court_close_hour);
-    if ($("chipOpenHours")) $("chipOpenHours").textContent = D.hourLabel(s.open_hour) + " – " + D.hourLabel(s.close_hour);
+    if ($("chipCourtHours")) $("chipCourtHours").textContent = "Court 1 · " + D.hourLabel(s.court_open_hour) + " – " + D.hourLabel(s.court_close_hour);
+    if ($("chipOpenHours")) $("chipOpenHours").textContent = (s.promo_active ? "Court 2 · " : "Courts 2 & 3 · ") + D.hourLabel(s.open_hour) + " – " + D.hourLabel(s.close_hour);
     if ($("rateCourt")) $("rateCourt").textContent = D.peso(s.court_rate);
     if ($("rateOpen")) $("rateOpen").textContent = D.peso(s.openplay_rate);
     if ($("paddlePriceUnit")) $("paddlePriceUnit").textContent = s.paddle_per === "hour" ? " / paddle / hour" : " / paddle / booking";
+    if ($("courtHoursHint")) $("courtHoursHint").textContent = s.promo_active ? "December 1–7: Court 1 rental 4–11 PM (full-hour slots); Court 2 Open Play 6–11:00 PM; Court 3 unavailable. Venue closes 11:00 PM. Full-hour rentals only." : "Court 1: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Courts 2 & 3: rental before 6 PM; Open Play 6–11:00 PM. Full-hour rentals only.";
+    if ($("courtRateNotice")) $("courtRateNotice").textContent = s.promo_active ? "Special rate · Dec. 01–07, 2026: " + D.peso(s.court_rate) + "/court/hour. Court 1 rental · Court 2 Open Play · Court 3 coming soon." : "Rental rate for " + D.friendlyDate(state.date) + ": " + D.peso(s.court_rate) + "/court/hour. Court 3 is coming soon.";
+    if ($("rateBall")) $("rateBall").textContent = D.peso(s.ball_rate);
+    if ($("bookingBallRate")) $("bookingBallRate").textContent = D.peso(s.ball_rate);
     if ($("ratePaddle")) $("ratePaddle").textContent = D.peso(s.paddle_rate);
     if ($("typeCourtSub")) $("typeCourtSub").textContent = D.peso(s.court_rate) + " per court / hour";
     if ($("typeOpenSub")) $("typeOpenSub").textContent = D.peso(s.openplay_rate) + " per person / session";
@@ -53,10 +59,21 @@
     if ($("gcashName")) $("gcashName").textContent = s.gcash_name;
     if ($("fbBtn")) $("fbBtn").href = s.facebook_url;
     if ($("messengerBtn")) $("messengerBtn").href = s.messenger_url;
-    if ($("gcashQrImage") && /^https:\/\//i.test(s.gcash_qr_url || "")) {
-      $("gcashQrImage").src = s.gcash_qr_url;
-      $("gcashQrBox").hidden = false;
-      $("gcashQrImage").onerror = function () { $("gcashQrBox").hidden = true; };
+    if ($("gcashQrBox")) {
+      var qr = s.gcash_qr_url || "";
+      var qrBox = $("gcashQrBox"), qrImage = $("gcashQrImage");
+      qrBox.hidden = !D.safeQrUrl(qr);
+      if (D.safeQrUrl(qr)) {
+        $("gcashQrDownload").href = qr;
+        qrBox.ontoggle = function () {
+          if (qrBox.open && qrImage.getAttribute("src") !== qr) {
+            $("gcashQrError").hidden = true;
+            qrImage.hidden = false;
+            qrImage.src = qr;
+          }
+        };
+        qrImage.onerror = function () { qrImage.hidden = true; $("gcashQrError").hidden = false; };
+      }
     }
     if (!D.HAS_SUPABASE) $("demoBanner").hidden = false;
   }
@@ -89,6 +106,8 @@
 
   function setDate(iso) {
     state.date = iso;
+    state.settings = D.settingsForDate(state.baseSettings, iso);
+    applySettingsTexts();
     state.selected = {};
     document.querySelectorAll(".date-chip").forEach(function (c) {
       c.classList.toggle("is-active", c.dataset.date === iso);
@@ -141,15 +160,18 @@
     var s = state.settings;
     var grid = $("slotGrid");
     var booked = bookedSlotSet();
-    grid.style.gridTemplateColumns = "88px repeat(" + s.courts + ", 1fr)";
+    var displayCourts = Math.max(3, Number(s.courts));
+    grid.style.gridTemplateColumns = "88px repeat(" + displayCourts + ", minmax(0, 1fr))";
     var html = '<div></div>';
-    for (var c = 1; c <= s.courts; c++) html += '<div class="slot-head">Court ' + c + "</div>";
-    for (var h = s.court_open_hour; h < s.court_close_hour; h++) {
+    for (var c = 1; c <= displayCourts; c++) html += '<div class="slot-head">Court ' + c + (c > s.courts ? '<small>Coming soon</small>' : "") + "</div>";
+    for (var h = s.court_open_hour; h + 1 <= s.court_close_hour; h++) {
       html += '<div class="slot-time">' + D.hourShort(h) + "–" + D.hourShort(h + 1) + "</div>";
-      for (var cc = 1; cc <= s.courts; cc++) {
+      for (var cc = 1; cc <= displayCourts; cc++) {
         var key = cc + "-" + h;
         var cls = "slot-btn", label = D.peso(s.court_rate), dis = "";
-        if (booked[key]) { cls += " is-booked"; label = "Booked"; dis = " disabled"; }
+        if (cc > s.courts) { cls += " is-coming-soon"; label = "Coming soon"; dis = " disabled"; }
+        else if (D.rentalBlocked(s, cc, h)) { cls += " is-openplay"; label = s.promo_active ? "Open Play court" : h < s.close_hour ? "Open Play" : "Closed"; dis = " disabled"; }
+        else if (booked[key]) { cls += " is-booked"; label = "Booked"; dis = " disabled"; }
         else if (isPastSlot(h)) { cls += " is-past"; label = "Past"; dis = " disabled"; }
         else if (state.selected[key]) { cls += " is-selected"; label = "✓ " + D.peso(s.court_rate); }
         html += '<button type="button" class="' + cls + '" data-key="' + key + '"' + dis + ">" + label + "</button>";
@@ -346,8 +368,10 @@
     catch (err) { return showError(err.message); }
     var s = state.settings;
     var t = computeTotals();
-    var name = $("custName").value.trim();
-    var nickname = $("publicNickname").value.trim();
+    var name = D.properName($("custName").value);
+    $("custName").value = name;
+    var nickname = D.properName($("publicNickname").value);
+    $("publicNickname").value = nickname;
     if (nickname.length < 2 || nickname.length > 30 || /[\x00-\x1f\x7f]/.test(nickname)) return showError("Enter a public nickname or team name (2–30 characters).");
     var mobile = $("custMobile").value.replace(/[\s\-()]/g, "");
     if (/^639\d{9}$/.test(mobile)) mobile = "+" + mobile;
@@ -434,7 +458,7 @@
       }
       booking.booking_ref = state.attemptRef;
 
-      return D.createBooking(booking, protection).then(function (res) {
+      return window.DND_SECURITY.protect().then(function (verified) { return D.createBooking(booking, verified); }).then(function (res) {
         window.DND_SECURITY.reset();
         btn.disabled = false; btn.textContent = "✅ Confirm Booking";
         if (!res.ok) {
@@ -493,7 +517,8 @@
   /* ---------- init ---------- */
   function init() {
     D.loadSettings().then(function (settings) {
-      state.settings = settings;
+      state.baseSettings = settings;
+      state.settings = D.settingsForDate(settings, state.date);
       if (settings.openplay_sessions && settings.openplay_sessions.length) {
         state.sessionId = settings.openplay_sessions[settings.openplay_sessions.length - 1].id;
       }
@@ -504,6 +529,7 @@
       }
       buildDateChips();
 
+      ["custName", "publicNickname"].forEach(function (id) { $(id).addEventListener("blur", function () { $(id).value = D.properName($(id).value); }); });
       $("dateInput").addEventListener("change", function () {
         if (this.value) setDate(this.value);
       });
