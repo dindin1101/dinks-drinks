@@ -47,6 +47,16 @@
       <div class="stat-card"><div class="s-num" id="statRevenue">₱0</div><div class="s-lab">Confirmed revenue today</div></div>
     </div>
 
+    <section class="panel usage-panel" aria-labelledby="usageTitle">
+      <h2 class="panel-title" id="usageTitle">Storage &amp; database</h2>
+      <div id="usageMeters" class="usage-meters" hidden>
+        <div><label for="storageUsage">File storage estimate</label><progress id="storageUsage" max="100" value="0"></progress><p id="storageUsageText" class="hint"></p></div>
+        <div><label for="databaseUsage">Database size estimate</label><progress id="databaseUsage" max="100" value="0"></progress><p id="databaseUsageText" class="hint"></p></div>
+      </div>
+      <p id="usageStatus" class="hint" role="status" aria-live="polite">Loading usage…</p>
+      <p class="hint">Compared with Free-plan reference limits: 1 GB files / 500 MB database. Estimates for this project only; not an exact billing meter. Check Supabase Usage for official totals, bandwidth and plan limits. No automatic deletion or upgrade.</p>
+    </section>
+
     <div class="filters">
       <input type="date" id="fDate" aria-label="Filter by date">
       <select id="fStatus" aria-label="Filter by status">
@@ -75,5 +85,6 @@
 <script src="../assets/js/common.js"></script>
 <script src="../assets/js/admin-common.js"></script>
 <script src="../assets/js/admin-bookings.js"></script>
+<script src="../assets/js/admin-usage.js"></script>
 </body>
 </html>

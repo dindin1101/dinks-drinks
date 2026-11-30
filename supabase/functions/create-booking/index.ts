@@ -24,11 +24,28 @@ Deno.serve(async (req: Request) => {
     b.customer_name = properName(b.customer_name);
     b.public_nickname = properName(b.public_nickname);
     b.customer_email = b.customer_email.trim().toLowerCase();
-    // Explicit allowlist: never accept an incoming status, id or timestamp.
-    const fields = ["booking_ref", "customer_email", "customer_name", "public_nickname", "mobile", "booking_type", "date", "court_number", "start_hour", "end_hour", "slots", "pax", "rent_paddle", "paddle_qty", "court_amount", "paddle_amount", "total_amount", "payment_method", "gcash_ref", "notes"];
+    // Optional for old clients; new frontend requires receipt time. Not payment verification.
+    if (b.payment_reported_at != null) {
+      if (typeof b.payment_reported_at !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(b.payment_reported_at)) return reply(400, "Invalid payment date/time");
+      const paid = Date.parse(b.payment_reported_at);
+      if (!Number.isFinite(paid) || paid < Date.UTC(2000, 0, 1) || paid > Date.now() + 300000) return reply(400, "Invalid payment date/time");
+    }
+    // Explicit allowlist: never accept an incoming status, id or created_at timestamp.
+    const fields = ["booking_ref", "customer_email", "customer_name", "public_nickname", "mobile", "booking_type", "date", "court_number", "start_hour", "end_hour", "slots", "pax", "rent_paddle", "paddle_qty", "court_amount", "paddle_amount", "total_amount", "payment_method", "gcash_ref", "payment_reported_at", "notes"];
     const row: Record<string, unknown> = { status: "pending" };
     for (const field of fields) row[field] = b[field];
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    // Verify Google identity server-side; never trust the form's email.
+    const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+    if (!token) return reply(401, "Sign in with Google before booking", "SIGN_IN_REQUIRED");
+    const { data: identity, error: authError } = await db.auth.getUser(token);
+    const user = identity?.user;
+    if (authError || !user || !user.email || !user.email_confirmed_at || user.app_metadata?.provider !== "google") return reply(401, "Sign in with Google before booking", "SIGN_IN_REQUIRED");
+    row.customer_email = user.email.trim().toLowerCase();
+    row.booker_id = user.id;
+    if (typeof b.payment_hold_id !== "string" || !/^[0-9a-f-]{36}$/i.test(b.payment_hold_id)) return reply(409, "Reserve your slot before making payment", "HOLD_REQUIRED");
+    row.payment_hold_id = b.payment_hold_id;
+    if (!/^09\d{9}$/.test(b.mobile)) return reply(400, "Mobile number must be 11 digits starting with 09");
     let proofPath: string | null = null;
     if (b.payment_method === "gcash") {
       if (!proof || !["image/jpeg", "image/png", "image/webp"].includes(proof.type) || typeof proof.data !== "string" || proof.data.length > 1398104) return reply(400, "Payment receipt required (maximum 1 MB)");
@@ -48,6 +65,7 @@ Deno.serve(async (req: Request) => {
     const { error } = await db.from("bookings").insert(row);
     if (error && proofPath) await db.storage.from("payment-proofs").remove([proofPath]);
     if (error) {
+      if (error.message.includes("HOLD_")) return reply(409, "Your payment hold expired or changed. Do not pay again if already paid; contact our team with your receipt and hold reference.", "HOLD_EXPIRED");
       if (error.message.includes("SLOT_UNAVAILABLE")) return reply(409, "That court slot was just booked. Choose another slot. If you already paid, contact us with your GCash reference before paying again.", "SLOT_UNAVAILABLE");
       if (error.message.includes("OPENPLAY_FULL")) return reply(409, "Open Play has just filled up. Choose another session. If you already paid, contact us with your GCash reference.", "OPENPLAY_FULL");
       if (error.message.includes("BOOKING_RATE_LIMIT")) return reply(429, "Too many recent bookings for this email or mobile. Please contact the team.", "BOOKING_RATE_LIMIT");

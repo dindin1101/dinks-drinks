@@ -26,9 +26,10 @@
     gcash_name: "Dinks & Drinks Pickleball Zone", // VERIFY exact GCash account name in Admin!
     courts: 2,
     court_open_hour: 5,                     // 5:00 AM — court rentals start
-    court_close_hour: 24,                   // Court 1 ends at midnight
+    court_close_hour: 23,                   // Rental closes 11 PM; last whole-hour slot10–11 PM
     open_hour: 18,                          // 6:00 PM — open play start
     close_hour: 23,                         // Open Play ends 11:00 PM
+    courts_ready_from: "2026-12-08", courts_ready_count: 3,
     promo_enabled: true,
     promo_start: "2026-12-01", promo_end: "2026-12-07",
     promo_court_rate: 150, promo_openplay_rate: 100,
@@ -53,6 +54,10 @@
   function isoDate(d) {
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
+  function manilaDate(d) {
+    var shifted = new Date(d.getTime() + 8 * 60 * 60 * 1000);
+    return shifted.getUTCFullYear() + "-" + pad(shifted.getUTCMonth() + 1) + "-" + pad(shifted.getUTCDate());
+  }
   function parseISODate(s) {
     var p = s.split("-").map(Number);
     return new Date(p[0], p[1] - 1, p[2]);
@@ -75,14 +80,18 @@
       s.court_open_hour = Number(s.promo_open_hour);
       s.court_close_hour = Number(s.promo_close_hour);
     }
+    if (s.courts_ready_from && date >= s.courts_ready_from) {
+      s.courts = Number(s.courts_ready_count || 3);
+      s.rental_courts_1_3 = true;
+    }
     return s;
   }
   function openPlayCourt(s, court) {
-    return s.promo_active ? court === 2 : court === 2 || court === 3;
+    return s.promo_active || s.rental_courts_1_3 ? court === 2 : court === 2 || court === 3;
   }
   function rentalBlocked(s, court, hour) {
     if (!openPlayCourt(s, court)) return false;
-    return s.promo_active ? true : hour >= s.open_hour;
+    return s.promo_active || s.rental_courts_1_3 ? true : hour >= s.open_hour;
   }
   function safeQrUrl(value) {
     return typeof value === "string" && (/^https:\/\//i.test(value) || /^\/assets\/[A-Za-z0-9_\/-]+\.(?:png|jpe?g|webp)$/i.test(value));
@@ -298,6 +307,8 @@
         total_amount: booking.total_amount,
         payment_method: booking.payment_method,
         gcash_ref: booking.gcash_ref,
+        payment_reported_at: booking.payment_reported_at || null,
+        payment_hold_id: booking.payment_hold_id || null,
         status: "pending",
         notes: booking.notes
       };
@@ -357,7 +368,7 @@
   window.DND = {
     HAS_SUPABASE: HAS_SUPABASE,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    openPlayCourt: openPlayCourt, rentalBlocked: rentalBlocked, safeQrUrl: safeQrUrl, settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, parseISODate: parseISODate,
+    openPlayCourt: openPlayCourt, rentalBlocked: rentalBlocked, safeQrUrl: safeQrUrl, settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, manilaDate: manilaDate, parseISODate: parseISODate,
     hourLabel: hourLabel, hourShort: hourShort, friendlyDate: friendlyDate,
     uid: uid, makeRef: makeRef, esc: esc,
     getSupabase: getSupabase,

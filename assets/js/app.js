@@ -10,10 +10,11 @@
     date: D.isoDate(new Date()),
     selected: {},                  // key "court-hour" -> true
     dayBookings: [],
+    dayHolds: [],
     sessionId: null,
     pax: 2,
     rentPaddle: false,
-    paddleQty: 2,
+    paddleQty: 1,
     payment: "gcash",
     lastBookingText: "",
     attemptFingerprint: "",
@@ -36,8 +37,8 @@
   function applyHomeRates() {
     if (!$("homePromoNotice")) return;
     var base = state.baseSettings || state.settings;
-    var show = !!base.promo_enabled && D.isoDate(new Date()) <= base.promo_end;
-    var s = show ? D.settingsForDate(base, base.promo_start) : base;
+    var show = !!base.promo_enabled && D.manilaDate(new Date()) <= base.promo_end;
+    var s = show ? D.settingsForDate(base, base.promo_start) : D.settingsForDate(base, D.manilaDate(new Date()));
     var period = D.friendlyDate(base.promo_start) + " – " + D.friendlyDate(base.promo_end);
     $("homePromoNotice").hidden = !show;
     $("homePromoNotice").textContent = "Special promo · " + period + " · By play date. Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ".";
@@ -48,7 +49,7 @@
     $("rateOpen").textContent = D.peso(s.openplay_rate);
     $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
-    $("homeCourtAllocation").textContent = "Court 1 rental" + (Number(s.courts) < 3 ? " · Court 3 Coming soon" : "");
+    $("homeCourtAllocation").textContent = Number(s.courts) < 3 ? "Court 1 rental · Court 3 Coming soon" : "Courts 1 & 3 rental · Court 2 Open Play";
     $("homeCourtHours").textContent = D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + " · Full-hour slots";
     $("homeOpenHours").textContent = "Court 2 · " + D.hourLabel(s.open_hour) + "–" + D.hourLabel(s.close_hour);
     if ($("promoBanner")) {
@@ -57,12 +58,27 @@
     }
   }
 
+  function watchHomeDay() {
+    var shownDay = D.manilaDate(new Date());
+    function check() {
+      if (document.hidden) return;
+      var today = D.manilaDate(new Date());
+      if (today === shownDay) return;
+      shownDay = today;
+      // Date-effective values change immediately; refresh saved settings too.
+      applyHomeRates();
+      D.loadSettings().then(function (settings) { state.baseSettings = settings; applyHomeRates(); }).catch(function () {});
+    }
+    setInterval(check, 1000);
+    document.addEventListener("visibilitychange", check);
+  }
+
   /* ---------- static texts from settings ---------- */
   function applySettingsTexts() {
     var s = state.settings;
     if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
     if ($("selectedRateNotice")) $("selectedRateNotice").textContent = s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Venue 4–11:00 PM. Last full-hour rental: 10–11 PM. Two courts open: Court 1 rental, Court 2 Open Play 6–11:00 PM; Court 3 unavailable." : "Regular rates apply to this booking date. Soft opening promo: December 1–7, 2026 only.";
-    if ($("heroCourts")) $("heroCourts").textContent = s.courts + " ready courts";
+    if ($("comingSoonLegend")) $("comingSoonLegend").hidden = Number(s.courts) >= 3;
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     if ($("chipOpenRate")) $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
     if ($("chipPaddleRate")) $("chipPaddleRate").textContent = D.peso(s.paddle_rate) + (s.paddle_per === "hour" ? "/hr" : "/booking");
@@ -71,8 +87,8 @@
     if ($("rateCourt")) $("rateCourt").textContent = D.peso(s.court_rate);
     if ($("rateOpen")) $("rateOpen").textContent = D.peso(s.openplay_rate);
     if ($("paddlePriceUnit")) $("paddlePriceUnit").textContent = s.paddle_per === "hour" ? " / paddle / hour" : " / paddle / booking";
-    if ($("courtHoursHint")) $("courtHoursHint").textContent = s.promo_active ? "December 1–7: Court 1 rental 4–11 PM (full-hour slots); Court 2 Open Play 6–11:00 PM; Court 3 unavailable. Venue closes 11:00 PM. Full-hour rentals only." : "Court 1: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Courts 2 & 3: rental before 6 PM; Open Play 6–11:00 PM. Full-hour rentals only.";
-    if ($("courtRateNotice")) $("courtRateNotice").textContent = s.promo_active ? "Special rate · Dec. 01–07, 2026: " + D.peso(s.court_rate) + "/court/hour. Court 1 rental · Court 2 Open Play · Court 3 coming soon." : "Rental rate for " + D.friendlyDate(state.date) + ": " + D.peso(s.court_rate) + "/court/hour. Court 3 is coming soon.";
+    if ($("courtHoursHint")) $("courtHoursHint").textContent = s.promo_active ? "December 1–7: Court 1 rental 4–11 PM (full-hour slots); Court 2 Open Play 6–11:00 PM; Court 3 unavailable. Venue closes 11:00 PM. Full-hour rentals only." : (s.rental_courts_1_3 ? "Courts 1 & 3 rental: " : "Court 1 rental: ") + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Court 2 Open Play 6–11 PM. Full-hour rentals only.";
+    if ($("courtRateNotice")) $("courtRateNotice").textContent = s.promo_active ? "Special rate · Dec. 01–07, 2026: " + D.peso(s.court_rate) + "/court/hour. Court 1 rental · Court 2 Open Play · Court 3 coming soon." : "Rental rate for " + D.friendlyDate(state.date) + ": " + D.peso(s.court_rate) + "/court/hour." + (Number(s.courts) < 3 ? " Court 3 is coming soon." : " All 3 courts are ready. Courts 1 & 3 rental · Court 2 Open Play.");
     if ($("rateBall")) $("rateBall").textContent = D.peso(s.ball_rate);
     if ($("bookingBallRate")) $("bookingBallRate").textContent = D.peso(s.ball_rate);
     if ($("ratePaddle")) $("ratePaddle").textContent = D.peso(s.paddle_rate);
@@ -154,7 +170,7 @@
   }
   function openPlayTaken(session) {
     var n = 0;
-    state.dayBookings.forEach(function (b) {
+    state.dayBookings.concat(state.dayHolds || []).forEach(function (b) {
       if (b.booking_type === "openplay" && Number(b.start_hour) === session.start_hour) {
         n += Number(b.pax || 0);
       }
@@ -169,8 +185,9 @@
 
   function refreshAvailability() {
     $("slotGrid").innerHTML = '<p class="hint">⏳ Loading availability…</p>';
-    return D.fetchAvailability(state.date, state.settings).then(function (rows) {
-      state.dayBookings = rows || [];
+    return Promise.all([D.fetchAvailability(state.date, state.settings), window.DND_HOLDS ? window.DND_HOLDS.availability(state.date) : Promise.resolve([])]).then(function (result) {
+      state.dayBookings = result[0] || [];
+      state.dayHolds = result[1] || [];
       renderSlotGrid();
       renderSessions();
       renderSummary();
@@ -186,6 +203,11 @@
     var s = state.settings;
     var grid = $("slotGrid");
     var booked = bookedSlotSet();
+    var held = {};
+    (state.dayHolds || []).forEach(function (b) {
+      if (b.booking_type !== "court" || new Date(b.expires_at).getTime() <= Date.now()) return;
+      (b.slots || []).forEach(function (sl) { held[sl.court + "-" + sl.hour] = true; });
+    });
     var displayCourts = Math.max(3, Number(s.courts));
     grid.style.gridTemplateColumns = "88px repeat(" + displayCourts + ", minmax(0, 1fr))";
     var html = '<div></div>';
@@ -196,8 +218,9 @@
         var key = cc + "-" + h;
         var cls = "slot-btn", label = D.peso(s.court_rate), dis = "";
         if (cc > s.courts) { cls += " is-coming-soon"; label = "Coming soon"; dis = " disabled"; }
-        else if (D.rentalBlocked(s, cc, h)) { cls += " is-openplay"; label = s.promo_active ? "Open Play court" : h < s.close_hour ? "Open Play" : "Closed"; dis = " disabled"; }
+        else if (D.rentalBlocked(s, cc, h)) { cls += " is-openplay"; label = "Open Play court"; dis = " disabled"; }
         else if (booked[key]) { cls += " is-booked"; label = "Booked"; dis = " disabled"; }
+        else if (held[key]) { cls += " is-held"; label = "Temporarily held"; dis = " disabled"; }
         else if (isPastSlot(h)) { cls += " is-past"; label = "Past"; dis = " disabled"; }
         else if (state.selected[key]) { cls += " is-selected"; label = "✓ " + D.peso(s.court_rate); }
         html += '<button type="button" class="' + cls + '" data-key="' + key + '"' + dis + ">" + label + "</button>";
@@ -299,6 +322,7 @@
     return '<div class="row"><dt>' + dt + "</dt><dd>" + dd + "</dd></div>";
   }
   function renderSummary() {
+    if (window.DND_HOLDS) window.DND_HOLDS.checkSelection();
     var s = state.settings;
     var t = computeTotals();
     var html = "";
@@ -379,6 +403,7 @@
 
   function submitBooking() {
     if ($("confirmBtn").disabled) return;
+    if (!window.DND_HOLDS || !window.DND_HOLDS.valid()) return showError("Reserve your slot before paying. If you already paid, contact our team before making another payment.");
     showError("");
     var protection;
     try { protection = window.DND_SECURITY.read(); }
@@ -396,6 +421,14 @@
     if (email.length > 254 || !/^[A-Za-z0-9._%+!\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(email)) return showError("Please enter a valid email address for booking updates.");
     var notes = $("custNotes").value.trim();
     var gcashRef = $("gcashRef").value.trim();
+    var paymentReportedAt = null;
+    if (state.payment === "gcash") {
+      var payDate = $("paymentDate").value, payTime = $("paymentTime").value;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(payDate) || !/^\d{2}:\d{2}$/.test(payTime)) return showError("Enter the payment date and time from your receipt (Philippine time).");
+      var paid = new Date(payDate + "T" + payTime + ":00+08:00");
+      if (!isFinite(paid.getTime()) || paid.getTime() < Date.UTC(2000, 0, 1) || paid.getTime() > Date.now() + 300000) return showError("Check the receipt date/time. It cannot be in the future.");
+      paymentReportedAt = paid.toISOString();
+    }
     if (state.payment === "gcash" && !$("gcashProof").files[0]) return showError("Please upload your GCash payment receipt.");
 
     if (state.type === "court" && t.hours === 0) return showError("Please select at least one court time slot (Step 3).");
@@ -407,7 +440,7 @@
     }
     if (state.rentPaddle && state.paddleQty < 1) return showError("Please choose how many paddles to rent.");
     if (name.length < 2) return showError("Please enter your full name.");
-    if (!/^(\+?63|0)9\d{9}$/.test(mobile)) return showError("Please enter a valid PH mobile number (e.g. 0917 123 4567).");
+    if (!/^09\d{9}$/.test(mobile)) return showError("Please enter a valid PH mobile number (11 digits starting with 09).");
     if (state.payment === "gcash" && gcashRef.replace(/\D/g, "").length < 6)
       return showError("Please send your GCash payment first, then enter the GCash Reference Number.");
     if (t.total <= 0) return showError("Total is ₱0 — please complete your selection.");
@@ -458,6 +491,8 @@
         total_amount: t.total,
         payment_method: state.payment,
         gcash_ref: state.payment === "gcash" ? gcashRef : null,
+        payment_reported_at: paymentReportedAt,
+        payment_hold_id: window.DND_HOLDS.id(),
         status: "pending",
         notes: notes,
         created_at: new Date().toISOString()
@@ -480,12 +515,14 @@
         btn.disabled = false; btn.textContent = "✅ Confirm Booking";
         if (!res.ok) {
           console.error(res.error);
+          if (res.error && res.error.code === "HOLD_EXPIRED") window.DND_HOLDS.expire();
           if (res.error && (res.error.code === "SLOT_UNAVAILABLE" || res.error.code === "OPENPLAY_FULL")) {
             state.selected = {};
             refreshAvailability();
           }
           return showError(res.error && res.error.message || "Could not confirm your booking. Contact us before retrying if you already paid.");
         }
+        window.DND_HOLDS.complete();
         showSuccess(booking, t);
       });
     }).catch(function (err) {
@@ -532,7 +569,7 @@
   }
 
   /* ---------- init ---------- */
-  function init() {
+  function startBooking() {
     D.loadSettings().then(function (settings) {
       state.baseSettings = settings;
       state.settings = D.settingsForDate(settings, state.date);
@@ -540,7 +577,7 @@
         state.sessionId = settings.openplay_sessions[settings.openplay_sessions.length - 1].id;
       }
       applySettingsTexts();
-      if (!$("bookingApp")) return;
+      if (!$("bookingApp")) { watchHomeDay(); return; }
       if (new URLSearchParams(window.location.search).get("type") === "openplay") {
         state.type = "openplay";
       }
@@ -555,6 +592,7 @@
       document.querySelectorAll("[data-goto-type]").forEach(function (a) {
         a.addEventListener("click", function () { setType(a.dataset.gotoType); });
       });
+      $("custMobile").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 11); });
       $("paddleYes").addEventListener("click", function () { setRentPaddle(true); });
       $("paddleNo").addEventListener("click", function () { setRentPaddle(false); });
       bindSteppers("paxInput", "paxMinus", "paxPlus",
@@ -594,6 +632,8 @@
         state.attemptFingerprint = "";
         state.attemptRef = "";
         $("gcashRef").value = "";
+        $("paymentDate").value = "";
+        $("paymentTime").value = "";
         $("gcashProof").value = "";
         $("proofPreview").hidden = true;
         $("proofPreview").removeAttribute("src");
@@ -602,6 +642,36 @@
         $("book").scrollIntoView({ behavior: "smooth" });
       });
 
+      window.DND_HOLDS.init(function () {
+        var slots = state.type === "court" ? selectedSlotsArr() : [];
+        var session = currentSession();
+        if ((state.type === "court" && !slots.length) || (state.type === "openplay" && !session)) return null;
+        return { p_date: state.date, p_type: state.type, p_slots: slots,
+          p_start: state.type === "court" ? Math.min.apply(null, slots.map(function (x) { return x.hour; })) : session.start_hour,
+          p_end: state.type === "court" ? Math.max.apply(null, slots.map(function (x) { return x.hour; })) + 1 : session.end_hour,
+          p_pax: state.type === "openplay" ? state.pax : 0,
+          total: computeTotals().total, paddle: state.rentPaddle ? state.paddleQty : 0 };
+      }, refreshAvailability, function () {
+        if (D.properName($("custName").value).length < 2 || $("publicNickname").value.trim().length < 2 || !/^09\d{9}$/.test($("custMobile").value)) {
+          showError("Complete your name, public nickname and 11-digit09 mobile before reserving and paying."); return false;
+        }
+        return true;
+      }, function (chosen) {
+        state.date = chosen.p_date;
+        state.settings = D.settingsForDate(state.baseSettings, state.date);
+        state.type = chosen.p_type;
+        state.selected = {};
+        chosen.p_slots.forEach(function (slot) { state.selected[slot.court + "-" + slot.hour] = true; });
+        state.pax = chosen.p_pax || 2;
+        state.rentPaddle = chosen.paddle > 0;
+        state.paddleQty = chosen.paddle || 1;
+        $("dateInput").value = state.date;
+        $("selDateLabel").textContent = D.friendlyDate(state.date);
+        $("paxInput").value = state.pax;
+        $("paddleQty").value = state.paddleQty;
+        applySettingsTexts(); setType(state.type); setRentPaddle(state.rentPaddle);
+        refreshAvailability();
+      });
       setType(state.type);
       if (new URLSearchParams(window.location.search).get("paddles") === "1") {
         state.paddleQty = 1;
@@ -612,5 +682,15 @@
     });
   }
 
+  function init() {
+    if (!$("bookingApp")) { startBooking(); return; }
+    if (!window.DND_CUSTOMER_AUTH) return;
+    window.DND_CUSTOMER_AUTH.requireCustomer().then(function (user) {
+      if (!user) return;
+      $("custEmail").value = user.email || "";
+      $("custEmail").readOnly = !user.demo;
+      startBooking();
+    });
+  }
   document.addEventListener("DOMContentLoaded", init);
 })();
