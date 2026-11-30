@@ -76,15 +76,18 @@
       s.court_open_hour = Number(s.promo_open_hour);
       s.court_close_hour = Number(s.promo_close_hour);
     }
-    if (s.courts_ready_from && date >= s.courts_ready_from) s.courts = Number(s.courts_ready_count || 3);
+    if (s.courts_ready_from && date >= s.courts_ready_from) {
+      s.courts = Number(s.courts_ready_count || 3);
+      s.rental_courts_1_3 = true;
+    }
     return s;
   }
   function openPlayCourt(s, court) {
-    return s.promo_active ? court === 2 : court === 2 || court === 3;
+    return s.promo_active || s.rental_courts_1_3 ? court === 2 : court === 2 || court === 3;
   }
   function rentalBlocked(s, court, hour) {
     if (!openPlayCourt(s, court)) return false;
-    return s.promo_active ? true : hour >= s.open_hour;
+    return s.promo_active || s.rental_courts_1_3 ? true : hour >= s.open_hour;
   }
   function safeQrUrl(value) {
     return typeof value === "string" && (/^https:\/\//i.test(value) || /^\/assets\/[A-Za-z0-9_\/-]+\.(?:png|jpe?g|webp)$/i.test(value));
