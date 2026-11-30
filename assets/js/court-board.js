@@ -18,8 +18,9 @@
   function render(rows, settings) {
     var board = $("courtBoard"), now = manilaNow(), date = $("boardDate").value;
     board.textContent = "";
-    for (var court = 1; court <= settings.courts; court++) {
-      var slots = rows.filter(function (r) { return Number(r.court) === court; }).sort(function (a, b) { return a.hour - b.hour; });
+    for (var court = 1; court <= Math.max(3, Number(settings.courts)); court++) {
+      var unavailable = court > Number(settings.courts);
+      var slots = rows.filter(function (r) { return !unavailable && Number(r.court) === court; }).sort(function (a, b) { return a.hour - b.hour; });
       var current = date === now.date ? slots.filter(function (r) { return r.hour === now.hour; })[0] : null;
       var upcoming = slots.filter(function (r) { return date > now.date || (date === now.date && r.hour > now.hour); })[0];
       var focus = current || upcoming;
@@ -27,17 +28,17 @@
       var status = current ? (tone === "confirmed" ? "Scheduled now" : "Pending now") :
         upcoming ? (tone === "confirmed" ? "Upcoming rental" : "Pending rental") :
         date < now.date ? "Past schedule" : date === now.date ? "No rental scheduled now" : "No rental scheduled";
+      if (unavailable) status = "Coming soon";
       var card = element("section", "court-card court-tone-" + tone);
       var header = element("div", "court-card-head");
       header.appendChild(element("h2", "", "Court " + court));
       header.appendChild(element("span", "court-badge", status));
       card.appendChild(header);
-      if (D.openPlayCourt ? D.openPlayCourt(settings, court) : court === 2 || court === 3) {
-        var allocation = element("p", "court-allocation", "Open Play · " + D.hourShort(settings.open_hour == null ? 18 : settings.open_hour) + "–" + D.hourShort(settings.close_hour == null ? 23 : settings.close_hour));
-        card.appendChild(allocation);
-      }
-      var details = element("details", "court-details");
-      var summary = element("summary", "court-summary");
+      var isOpenPlay = D.openPlayCourt ? D.openPlayCourt(settings, court) : court === 2;
+      var allocation = element("p", "court-allocation", unavailable ? "Coming soon" : isOpenPlay ? "Open Play · " + D.hourShort(settings.open_hour == null ? 18 : settings.open_hour) + "–" + D.hourShort(settings.close_hour == null ? 23 : settings.close_hour) : "Court rental");
+      card.appendChild(allocation);
+      var details = element(unavailable ? "div" : "details", "court-details" + (unavailable ? " court-unavailable" : ""));
+      var summary = element(unavailable ? "div" : "summary", "court-summary");
       var visual = element("div", "court-visual");
       var image = element("img", "");
       image.src = "assets/img/court-top-view.svg";
@@ -55,13 +56,13 @@
       summary.appendChild(visual);
       var info = element("div", "court-card-info");
       info.appendChild(element("p", "court-eyebrow", current ? "CURRENT SCHEDULE" : upcoming ? "NEXT SCHEDULE" : "COURT RENTALS"));
-      info.appendChild(element("p", "court-alias", focus ? (focus.booking_status === "confirmed" ? publicLabel(focus) : "Awaiting confirmation") : slots.length ? "View earlier rentals" : "No rental listed"));
-      info.appendChild(element("p", "court-time", focus ? D.hourShort(focus.hour) + "–" + D.hourShort(focus.hour + 1) : "Check with staff for availability"));
+      info.appendChild(element("p", "court-alias", unavailable ? "Coming soon" : focus ? (focus.booking_status === "confirmed" ? publicLabel(focus) : "Awaiting confirmation") : slots.length ? "View earlier rentals" : "No rental listed"));
+      info.appendChild(element("p", "court-time", unavailable ? "" : focus ? D.hourShort(focus.hour) + "–" + D.hourShort(focus.hour + 1) : "Check with staff for availability"));
       if (current && upcoming) info.appendChild(element("p", "court-next", "Next · " + D.hourShort(upcoming.hour) + " · " + (upcoming.booking_status === "confirmed" ? publicLabel(upcoming) : "Awaiting confirmation")));
-      info.appendChild(element("span", "court-expand", "View day schedule (" + slots.length + " hourly slots)"));
+      if (!unavailable) info.appendChild(element("span", "court-expand", "View day schedule (" + slots.length + " hourly slots)"));
       summary.appendChild(info); details.appendChild(summary);
       var list = element("div", "court-day-schedule");
-      if (!slots.length) list.appendChild(element("p", "hint", "No court rentals scheduled for this date. Open Play and walk-ins are not included."));
+      if (!unavailable && !slots.length) list.appendChild(element("p", "hint", "No court rentals scheduled for this date. Open Play and walk-ins are not included."));
       slots.forEach(function (r) {
         var isCurrent = date === now.date && r.hour === now.hour;
         var line = element("div", "court-slot" + (isCurrent ? " court-current" : ""));
@@ -93,10 +94,22 @@
     });
   }
   document.addEventListener("DOMContentLoaded", function () {
-    $("boardDate").value = manilaNow().date;
+    var followedDay = manilaNow().date;
+    var followToday = true;
+    $("boardDate").value = followedDay;
+    function checkDay() {
+      if (document.hidden) return;
+      var today = manilaNow().date;
+      if (today !== followedDay) {
+        followedDay = today;
+        if (followToday) $("boardDate").value = today;
+        refresh();
+      }
+    }
     $("boardRefresh").addEventListener("click", refresh);
-    $("boardDate").addEventListener("change", refresh);
-    document.addEventListener("visibilitychange", function () { if (!document.hidden) refresh(); });
+    $("boardDate").addEventListener("change", function () { followToday = $("boardDate").value === manilaNow().date; refresh(); });
+    document.addEventListener("visibilitychange", function () { if (!document.hidden) { checkDay(); refresh(); } });
+    setInterval(checkDay, 1000);
     setInterval(function () { if (!document.hidden) refresh(); }, 60000);
     refresh();
   });

@@ -35,3 +35,9 @@ New holds require verified Google users. Applying the hold section makes the DB 
 ## Tests
 
 Local PGlite and JS mocks cover competing hold ownership, expiry, retries without renewal, active-hold limit, release ownership, private tables, consumed hold reuse, failed-price rollback, slot conflicts, Open Play held capacity, 11PM close, UI countdown/warning/expiry, customer Google gate/server identity, receipt-time/mobile, court grid, emails/QR and admin usage. These are not a production load test or a completed mobile/live inbox check.
+
+## Homepage and Court View rollover
+
+The duplicate homepage top promo banner and court-count welcome phrase have been removed. The Rates section keeps the single promo notice. Homepage rate cards and hero price chips use Asia/Manila calendar dates, switching to regular rates at Dec8 midnight. A visible open page checks the date each second; a background/suspended tab updates when visible again. No manual December8 settings edit is needed AFTER this rollout is installed.
+
+Court View always renders at least3 cards. A not-ready Court3 is Coming soon with no expandable rental schedule. All cards reserve consistent heading/allocation rows to align court illustrations. Readiness and allocation use the SELECTED PLAY DATE: selecting Dec8 already shows all3 ready even before the real-world date. When showing Today by default, the board rolls to the new Manila date at midnight. An explicitly chosen past/future date is retained rather than overwritten. Court3 is a rental court fromDec8; Court2 remains Open Play only. No additional SQL is required specifically for these presentation/rollover fixes beyond the pending rollout file above.

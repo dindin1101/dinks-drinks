@@ -37,8 +37,8 @@
   function applyHomeRates() {
     if (!$("homePromoNotice")) return;
     var base = state.baseSettings || state.settings;
-    var show = !!base.promo_enabled && D.isoDate(new Date()) <= base.promo_end;
-    var s = show ? D.settingsForDate(base, base.promo_start) : D.settingsForDate(base, D.isoDate(new Date()));
+    var show = !!base.promo_enabled && D.manilaDate(new Date()) <= base.promo_end;
+    var s = show ? D.settingsForDate(base, base.promo_start) : D.settingsForDate(base, D.manilaDate(new Date()));
     var period = D.friendlyDate(base.promo_start) + " – " + D.friendlyDate(base.promo_end);
     $("homePromoNotice").hidden = !show;
     $("homePromoNotice").textContent = "Special promo · " + period + " · By play date. Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ".";
@@ -49,7 +49,6 @@
     $("rateOpen").textContent = D.peso(s.openplay_rate);
     $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
-    $("heroCourts").textContent = s.courts + " ready courts";
     $("homeCourtAllocation").textContent = Number(s.courts) < 3 ? "Court 1 rental · Court 3 Coming soon" : "Courts 1 & 3 rental · Court 2 Open Play";
     $("homeCourtHours").textContent = D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + " · Full-hour slots";
     $("homeOpenHours").textContent = "Court 2 · " + D.hourLabel(s.open_hour) + "–" + D.hourLabel(s.close_hour);
@@ -59,13 +58,27 @@
     }
   }
 
+  function watchHomeDay() {
+    var shownDay = D.manilaDate(new Date());
+    function check() {
+      if (document.hidden) return;
+      var today = D.manilaDate(new Date());
+      if (today === shownDay) return;
+      shownDay = today;
+      // Date-effective values change immediately; refresh saved settings too.
+      applyHomeRates();
+      D.loadSettings().then(function (settings) { state.baseSettings = settings; applyHomeRates(); }).catch(function () {});
+    }
+    setInterval(check, 1000);
+    document.addEventListener("visibilitychange", check);
+  }
+
   /* ---------- static texts from settings ---------- */
   function applySettingsTexts() {
     var s = state.settings;
     if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
     if ($("selectedRateNotice")) $("selectedRateNotice").textContent = s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Venue 4–11:00 PM. Last full-hour rental: 10–11 PM. Two courts open: Court 1 rental, Court 2 Open Play 6–11:00 PM; Court 3 unavailable." : "Regular rates apply to this booking date. Soft opening promo: December 1–7, 2026 only.";
     if ($("comingSoonLegend")) $("comingSoonLegend").hidden = Number(s.courts) >= 3;
-    if ($("heroCourts")) $("heroCourts").textContent = s.courts + " ready courts";
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     if ($("chipOpenRate")) $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
     if ($("chipPaddleRate")) $("chipPaddleRate").textContent = D.peso(s.paddle_rate) + (s.paddle_per === "hour" ? "/hr" : "/booking");
@@ -564,7 +577,7 @@
         state.sessionId = settings.openplay_sessions[settings.openplay_sessions.length - 1].id;
       }
       applySettingsTexts();
-      if (!$("bookingApp")) return;
+      if (!$("bookingApp")) { watchHomeDay(); return; }
       if (new URLSearchParams(window.location.search).get("type") === "openplay") {
         state.type = "openplay";
       }

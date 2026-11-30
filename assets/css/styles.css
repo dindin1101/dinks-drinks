@@ -440,3 +440,9 @@ body.nav-open .admin-side{transform:none}
 .hold-clock{font-size:1.3rem;font-weight:500;color:#1f3a57;font-variant-numeric:tabular-nums}
 .slot-btn.is-held{background:#fff3cd;color:#674b11;cursor:not-allowed;border-style:dashed}
 .lg-held{background:#fff3cd;border:1px dashed #b88c24}
+/* Every court reserves the same heading/allocation space, keeping visuals aligned. */
+.court-card{display:flex;flex-direction:column}
+.court-card-head{min-height:76px;align-content:center}
+.court-allocation{min-height:38px;display:flex;align-items:center}
+.court-unavailable .court-summary{cursor:default}
+.court-unavailable .court-visual{opacity:.65;filter:grayscale(.5)}

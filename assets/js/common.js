@@ -54,6 +54,10 @@
   function isoDate(d) {
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
+  function manilaDate(d) {
+    var shifted = new Date(d.getTime() + 8 * 60 * 60 * 1000);
+    return shifted.getUTCFullYear() + "-" + pad(shifted.getUTCMonth() + 1) + "-" + pad(shifted.getUTCDate());
+  }
   function parseISODate(s) {
     var p = s.split("-").map(Number);
     return new Date(p[0], p[1] - 1, p[2]);
@@ -364,7 +368,7 @@
   window.DND = {
     HAS_SUPABASE: HAS_SUPABASE,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    openPlayCourt: openPlayCourt, rentalBlocked: rentalBlocked, safeQrUrl: safeQrUrl, settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, parseISODate: parseISODate,
+    openPlayCourt: openPlayCourt, rentalBlocked: rentalBlocked, safeQrUrl: safeQrUrl, settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, manilaDate: manilaDate, parseISODate: parseISODate,
     hourLabel: hourLabel, hourShort: hourShort, friendlyDate: friendlyDate,
     uid: uid, makeRef: makeRef, esc: esc,
     getSupabase: getSupabase,

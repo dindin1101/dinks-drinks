@@ -39,3 +39,12 @@ assert(!board.textContent.includes('Scheduled now'));
 context.render([],{courts:4});assert.equal(board.children.length,4);
 assert(!source.includes('.innerHTML'));
 console.log('PASS: illustrated cards, current/next, pending privacy, safe nickname text, future/past dates, expandable schedule, configured court count');
+
+context.render([],{courts:2});assert.equal(board.children.length,3);
+assert(board.children[2].textContent.includes('Coming soon'));
+assert.equal(flatten(board).filter(n=>n.tag==='details').length,2);
+assert.equal(board.children[0].children[1].className,'court-allocation');
+assert.equal(board.children[1].children[1].className,'court-allocation');
+assert.equal(board.children[2].children[1].className,'court-allocation');
+context.render([],{courts:3});assert(!board.textContent.includes('Coming soon'));
+console.log('PASS: Court3 always visible, disabled Coming soon before readiness, aligned allocation rows, ready card has normal schedule');
