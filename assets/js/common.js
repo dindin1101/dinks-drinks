@@ -24,7 +24,7 @@
     gcash_qr_url: "/assets/img/gcash-payment-qr.jpg",
     gcash_number: "0917 708 2805",          // from FB page contact — VERIFY this is your GCash number in Admin!
     gcash_name: "Dinks & Drinks Pickleball Zone", // VERIFY exact GCash account name in Admin!
-    courts: 3,
+    courts: 2,
     court_open_hour: 5,                     // 5:00 AM — court rentals start
     court_close_hour: 24,                   // Court 1 ends at midnight
     open_hour: 18,                          // 6:00 PM — open play start
@@ -32,7 +32,7 @@
     promo_enabled: true,
     promo_start: "2026-12-01", promo_end: "2026-12-07",
     promo_court_rate: 150, promo_openplay_rate: 100,
-    promo_courts: 1,
+    promo_courts: 2,
     promo_open_hour: 16, promo_close_hour: 23.5,
     court_rate: 250,                        // ₱ per court per hour
     openplay_rate: 150,                     // ₱ per person per session
@@ -69,7 +69,7 @@
     var s = Object.assign({}, settings);
     s.promo_active = !!s.promo_enabled && date >= s.promo_start && date <= s.promo_end;
     if (s.promo_active) {
-      s.courts = Number(s.promo_courts || 1);
+      s.courts = Number(s.promo_courts || 2);
       s.court_rate = Number(s.promo_court_rate);
       s.openplay_rate = Number(s.promo_openplay_rate);
       s.court_open_hour = Number(s.promo_open_hour);
@@ -78,11 +78,11 @@
     return s;
   }
   function openPlayCourt(s, court) {
-    return s.promo_active ? court === 1 : court === 2 || court === 3;
+    return s.promo_active ? court === 2 : court === 2 || court === 3;
   }
   function rentalBlocked(s, court, hour) {
     if (!openPlayCourt(s, court)) return false;
-    return s.promo_active ? hour >= s.open_hour && hour < s.close_hour : hour >= s.open_hour;
+    return s.promo_active ? true : hour >= s.open_hour;
   }
   function safeQrUrl(value) {
     return typeof value === "string" && (/^https:\/\//i.test(value) || /^\/assets\/[A-Za-z0-9_\/-]+\.(?:png|jpe?g|webp)$/i.test(value));

@@ -36,17 +36,17 @@
   function applySettingsTexts() {
     var s = state.settings;
     if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
-    if ($("selectedRateNotice")) $("selectedRateNotice").textContent = s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Venue 4–11:30 PM. Last full-hour rental: 10–11 PM. Only Court 1 is open: rental 4–6 PM and 10–11 PM; Open Play 6–10 PM." : "Regular rates apply to this booking date. Soft opening promo: December 1–7, 2026 only.";
+    if ($("selectedRateNotice")) $("selectedRateNotice").textContent = s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Venue 4–11:30 PM. Last full-hour rental: 10–11 PM. Two courts open: Court 1 rental, Court 2 Open Play 6–10 PM; Court 3 unavailable." : "Regular rates apply to this booking date. Soft opening promo: December 1–7, 2026 only.";
     if ($("heroCourts")) $("heroCourts").textContent = s.courts + " courts";
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     if ($("chipOpenRate")) $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
     if ($("chipPaddleRate")) $("chipPaddleRate").textContent = D.peso(s.paddle_rate) + (s.paddle_per === "hour" ? "/hr" : "/booking");
     if ($("chipCourtHours")) $("chipCourtHours").textContent = "Court 1 · " + D.hourLabel(s.court_open_hour) + " – " + D.hourLabel(s.court_close_hour);
-    if ($("chipOpenHours")) $("chipOpenHours").textContent = (s.promo_active ? "Court 1 · " : "Courts 2 & 3 · ") + D.hourLabel(s.open_hour) + " – " + D.hourLabel(s.close_hour);
+    if ($("chipOpenHours")) $("chipOpenHours").textContent = (s.promo_active ? "Court 2 · " : "Courts 2 & 3 · ") + D.hourLabel(s.open_hour) + " – " + D.hourLabel(s.close_hour);
     if ($("rateCourt")) $("rateCourt").textContent = D.peso(s.court_rate);
     if ($("rateOpen")) $("rateOpen").textContent = D.peso(s.openplay_rate);
     if ($("paddlePriceUnit")) $("paddlePriceUnit").textContent = s.paddle_per === "hour" ? " / paddle / hour" : " / paddle / booking";
-    if ($("courtHoursHint")) $("courtHoursHint").textContent = s.promo_active ? "December 1–7: Court 1 only. Rental 4–6 PM and 10–11 PM; Open Play 6–10 PM. Venue closes 11:30 PM; last half-hour is not sold online." : "Court 1: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Courts 2 & 3: rental before 6 PM; Open Play 6–10 PM. Full-hour rentals only.";
+    if ($("courtHoursHint")) $("courtHoursHint").textContent = s.promo_active ? "December 1–7: Court 1 rental 4–11 PM (full-hour slots); Court 2 Open Play 6–10 PM; Court 3 unavailable. Venue closes 11:30 PM; last half-hour is not sold online." : "Court 1: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Courts 2 & 3: rental before 6 PM; Open Play 6–10 PM. Full-hour rentals only.";
     if ($("rateBall")) $("rateBall").textContent = D.peso(s.ball_rate);
     if ($("bookingBallRate")) $("bookingBallRate").textContent = D.peso(s.ball_rate);
     if ($("ratePaddle")) $("ratePaddle").textContent = D.peso(s.paddle_rate);
@@ -167,7 +167,7 @@
       for (var cc = 1; cc <= s.courts; cc++) {
         var key = cc + "-" + h;
         var cls = "slot-btn", label = D.peso(s.court_rate), dis = "";
-        if (D.rentalBlocked(s, cc, h)) { cls += " is-booked"; label = h < s.close_hour ? "Open Play" : "Closed"; dis = " disabled"; }
+        if (D.rentalBlocked(s, cc, h)) { cls += " is-booked"; label = s.promo_active ? "Open Play court" : h < s.close_hour ? "Open Play" : "Closed"; dis = " disabled"; }
         else if (booked[key]) { cls += " is-booked"; label = "Booked"; dis = " disabled"; }
         else if (isPastSlot(h)) { cls += " is-past"; label = "Past"; dis = " disabled"; }
         else if (state.selected[key]) { cls += " is-selected"; label = "✓ " + D.peso(s.court_rate); }

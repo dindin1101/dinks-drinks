@@ -1,5 +1,5 @@
 begin;
--- Existing-site rollout: migrations010-012. Review shared-Court1 timetable before Run.
+-- Latest existing-site rollout:010+011+013 (013 supersedes single-court012).
 
 -- 202611030010_court_rates_and_hours.sql
 -- Owner-requested rates and court allocation. Apply before website/Edge update.
@@ -285,21 +285,21 @@ end;
 $$;
 
 
--- 202611030012_single_promo_court_and_qr.sql
--- Owner: one court during December1-7. Proposed non-overlapping shared timetable:
--- Court1 rental16-18 and22-23; Open Play18-22. Confirm schedule before launch.
+-- 202611030013_two_promo_courts.sql
+-- Supersedes migration012's single-court proposal: TWO courts are ready.
+-- Promo Court1 rental16-23 full hours, Court2 Open Play18-22; Court3 unavailable.
 do $$
 begin
  if exists (
-   select 1 from public.booking_slot_claims where date between '2026-12-01'::date and '2026-12-07'::date
-     and (court<>1 or hour between 18 and 21)
- ) then raise exception 'PROMO_COURT_CONFLICT: review existing promo rentals; no reservations were cancelled.';
+   select 1 from public.booking_slot_claims
+   where date between '2026-12-01'::date and '2026-12-07'::date and court<>1
+ ) then raise exception 'PROMO_COURT_CONFLICT: existing promo rentals outside Court1 need staff review. No reservations cancelled.';
  end if;
 end;
 $$;
-insert into public.settings(key,value) values ('promo_courts','1'::jsonb)
+-- Keep Court3 unavailable after promo too, until staff explicitly mark it ready.
+insert into public.settings(key,value) values ('promo_courts','2'::jsonb), ('courts','2'::jsonb)
 on conflict(key) do update set value=excluded.value;
--- Preserve a custom QR already set by the owner; populate an empty/unset setting.
 insert into public.settings(key,value) values ('gcash_qr_url','"/assets/img/gcash-payment-qr.jpg"'::jsonb)
 on conflict(key) do update set value=excluded.value where public.settings.value in ('""'::jsonb,'null'::jsonb);
 create or replace function public.booking_config_for_date(p_date date)
@@ -308,7 +308,7 @@ returns jsonb language sql stable security definer set search_path='' as $$
  select case when coalesce((c->>'promo_enabled')::boolean,false)
    and p_date between (c->>'promo_start')::date and (c->>'promo_end')::date
  then c || jsonb_build_object(
-   'courts',coalesce(c->'promo_courts','1'::jsonb),'promo_active',true,
+   'courts',coalesce(c->'promo_courts','2'::jsonb),'promo_active',true,
    'court_rate',c->'promo_court_rate','openplay_rate',c->'promo_openplay_rate',
    'court_open_hour',c->'promo_open_hour','court_close_hour',c->'promo_close_hour')
  else c end from config;
@@ -387,7 +387,7 @@ begin
       end if;
       court := (slot->>'court')::int; hour := (slot->>'hour')::int;
       if court is null or hour is null or court < 1 or court > (cfg->>'courts')::int
-         or ((coalesce((cfg->>'promo_active')::boolean,false) and court=1 and hour >= (cfg->>'open_hour')::int and hour < (cfg->>'close_hour')::int)
+         or ((coalesce((cfg->>'promo_active')::boolean,false) and court<>1)
            or (not coalesce((cfg->>'promo_active')::boolean,false) and court in (2,3) and hour >= (cfg->>'open_hour')::int))
          or hour < (cfg->>'court_open_hour')::numeric or hour + 1 > (cfg->>'court_close_hour')::numeric
          or (NEW.date = local_now::date and hour <= extract(hour from local_now)) then

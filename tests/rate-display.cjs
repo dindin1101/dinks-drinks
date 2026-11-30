@@ -22,9 +22,9 @@ assert.equal(D.DEFAULT_SETTINGS.court_rate,250);
 console.log('PASS: date-aware promo settings, inclusive boundaries, regular-rate restoration and 11:30 PM label');
 
 const promo=D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-01');
-assert.equal(promo.courts,1);assert(D.openPlayCourt(promo,1));assert(!D.openPlayCourt(promo,2));
-assert(D.rentalBlocked(promo,1,18));assert(!D.rentalBlocked(promo,1,22));assert(!D.rentalBlocked(promo,1,16));
-assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-08').courts,3);
+assert.equal(promo.courts,2);assert(!D.openPlayCourt(promo,1));assert(D.openPlayCourt(promo,2));
+assert(!D.rentalBlocked(promo,1,18));assert(D.rentalBlocked(promo,2,16));assert(D.rentalBlocked(promo,2,22));assert(!D.rentalBlocked(promo,1,22));assert(!D.rentalBlocked(promo,1,16));
+assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-08').courts,2);
 assert(D.safeQrUrl('/assets/img/gcash-payment-qr.jpg'));assert(D.safeQrUrl('https://example.com/qr.png'));
 assert(!D.safeQrUrl('javascript:alert(1)'));assert(!D.safeQrUrl('//evil.example/qr.png'));
-console.log('PASS: one promo court, shared timetable, Dec8 normal court count and safe QR paths');
+console.log('PASS: two promo courts, distinct allocation, Dec8 two ready courts and safe QR paths');
