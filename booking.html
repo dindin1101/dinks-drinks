@@ -208,18 +208,9 @@
                 <input type="text" id="gcashRef" placeholder="e.g. 1234 567 891011" inputmode="numeric">
               </div>
               <div class="field">
-                <label for="paymentTime">3️⃣ Time of payment *</label>
-                <input type="time" id="paymentTime" step="60" aria-describedby="paymentWhenHint">
-              </div>
-              <div class="field">
-                <label for="paymentDate">4️⃣ Date of payment *</label>
-                <input type="date" id="paymentDate" aria-describedby="paymentWhenHint">
-                <p id="paymentWhenHint" class="hint">Enter the date and time shown on your GCash receipt, in Philippine time (UTC+8). These details will be checked by our team; they do not verify payment automatically.</p>
-              </div>
-              <div class="field">
-                <label for="gcashProof">5️⃣ Upload proof of payment *</label>
-                <input type="file" id="gcashProof" accept="image/jpeg,image/png,image/webp" aria-describedby="proofHint">
-                <p id="proofHint" class="hint">JPG, PNG or WebP, up to 1 MB. Include the amount and reference number. Only the team can view your receipt.</p>
+                <label for="gcashProof">3️⃣ Upload proof of payment *</label>
+                <input type="file" id="gcashProof" accept="image/jpeg,image/png,image/webp" aria-describedby="proofHint proofStatus">
+                <p id="proofHint" class="hint">JPG, PNG or WebP, maximum 1 MB. Larger files will not be accepted. Keep the recipient, amount and reference number readable. Only the team can view your receipt.</p>
                 <p id="proofStatus" class="hint" role="status"></p>
                 <img id="proofPreview" class="proof-preview" alt="Selected payment receipt" hidden>
               </div>
@@ -297,7 +288,7 @@
 <dialog id="paymentReadyDialog" class="booking-notice" aria-labelledby="paymentReadyTitle" aria-describedby="paymentReadyDescription">
   <h2 id="paymentReadyTitle">Get ready to pay 📱</h2>
   <p id="paymentReadyDescription">Before reserving, make sure your GCash app is ready, you have enough balance, and your internet connection is stable.</p>
-  <ul><li>After we successfully reserve your selection, you have <strong>3 minutes</strong> to pay, enter your receipt details and upload proof.</li><li>Keep this booking tab open so you can return after using GCash.</li></ul>
+  <ul><li>After we successfully reserve your selection, you have <strong>3 minutes</strong> to pay, enter your GCash reference and upload proof.</li><li>Keep this booking tab open so you can return after using GCash.</li></ul>
   <p class="hint">No timer has started yet. Your slot is not reserved while you prepare; availability will be checked when you continue. Do not pay until your hold is confirmed and payment instructions appear.</p>
   <p class="hint">Already paid? Contact our team before making another payment.</p>
   <button type="button" id="paymentReadyConfirm" class="btn btn-lime">I’m ready—reserve my slot</button>

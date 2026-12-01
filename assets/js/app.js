@@ -437,14 +437,6 @@
     if (email.length > 254 || !/^[A-Za-z0-9._%+!\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(email)) return showError("Please enter a valid email address for booking updates.");
     var notes = $("custNotes").value.trim();
     var gcashRef = $("gcashRef").value.trim();
-    var paymentReportedAt = null;
-    if (state.payment === "gcash") {
-      var payDate = $("paymentDate").value, payTime = $("paymentTime").value;
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(payDate) || !/^\d{2}:\d{2}$/.test(payTime)) return showError("Enter the payment date and time from your receipt (Philippine time).");
-      var paid = new Date(payDate + "T" + payTime + ":00+08:00");
-      if (!isFinite(paid.getTime()) || paid.getTime() < Date.UTC(2000, 0, 1) || paid.getTime() > Date.now() + 300000) return showError("Check the receipt date/time. It cannot be in the future.");
-      paymentReportedAt = paid.toISOString();
-    }
     if (state.payment === "gcash" && !$("gcashProof").files[0]) return showError("Please upload your GCash payment receipt.");
 
     if (state.type === "court" && t.hours === 0) return showError("Please select at least one court time slot (Step 3).");
@@ -507,7 +499,6 @@
         total_amount: t.total,
         payment_method: state.payment,
         gcash_ref: state.payment === "gcash" ? gcashRef : null,
-        payment_reported_at: paymentReportedAt,
         payment_hold_id: window.DND_HOLDS.id(),
         status: "pending",
         notes: notes,
@@ -625,12 +616,24 @@
         $("proofPreview").removeAttribute("src");
         var file = this.files[0];
         $("proofStatus").textContent = "";
+        $("proofStatus").className = "hint";
+        $("proofStatus").setAttribute("role", "status");
         if (!file) return;
-        if (file.size > 1048576 || ["image/jpeg", "image/png", "image/webp"].indexOf(file.type) < 0) {
-          $("proofStatus").textContent = "Please choose a JPG, PNG or WebP image up to 1 MB.";
+        var fileError = "";
+        if (file.size > 1048576) {
+          fileError = "File too big (" + (file.size / 1048576).toFixed(2) + " MB). Maximum allowed: 1 MB. Save a smaller image or crop extra borders without hiding the recipient, amount or reference number, then choose it again. No file was uploaded.";
+        } else if (["image/jpeg", "image/png", "image/webp"].indexOf(file.type) < 0) {
+          fileError = "Unsupported file type. Choose a JPG, PNG or WebP image, maximum 1 MB. HEIC, PDF and video files are not accepted. No file was uploaded.";
+        } else if (!file.size) {
+          fileError = "This file is empty. Choose a readable payment receipt image.";
+        }
+        if (fileError) {
+          $("proofStatus").className = "form-error";
+          $("proofStatus").setAttribute("role", "alert");
+          $("proofStatus").textContent = fileError;
           this.value = ""; return;
         }
-        $("proofStatus").textContent = file.name + " selected. Uploaded when you confirm your booking.";
+        $("proofStatus").textContent = file.name + " selected (" + (file.size / 1048576).toFixed(2) + " MB). Not uploaded yet—submit your booking before the hold expires.";
         var reader = new FileReader();
         reader.onload = function () { $("proofPreview").src = reader.result; $("proofPreview").hidden = false; };
         reader.readAsDataURL(file);
@@ -648,8 +651,6 @@
         state.attemptFingerprint = "";
         state.attemptRef = "";
         $("gcashRef").value = "";
-        $("paymentDate").value = "";
-        $("paymentTime").value = "";
         $("gcashProof").value = "";
         $("proofPreview").hidden = true;
         $("proofPreview").removeAttribute("src");

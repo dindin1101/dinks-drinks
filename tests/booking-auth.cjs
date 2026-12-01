@@ -14,6 +14,6 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  state=await setup({email:'customer@example.com',email_confirmed_at:'2026-01-01',app_metadata:{provider:'google'}});
  assert.equal(state.nodes.customerContinueBtn.hidden,false);state.nodes.customerContinueBtn.events.click();assert.equal((await state.result).email,'customer@example.com');assert.equal(state.nodes.bookingApp.hidden,false);
  const html=fs.readFileSync('booking.html','utf8');assert(html.includes('id="bookingApp" class="booking-layout" hidden'));assert(html.includes('maxlength="11" pattern="09[0-9]{9}"'));
- assert(html.includes('3️⃣ Time of payment'));assert(html.includes('4️⃣ Date of payment'));assert(html.includes('5️⃣ Upload proof of payment'));
- console.log('PASS: signed-out gate, Google callback preserves paddle intent, verified continue, hidden form and receipt-time fields');
+ assert(!html.includes('id="paymentTime"'));assert(!html.includes('id="paymentDate"'));assert(html.includes('3️⃣ Upload proof of payment'));
+ console.log('PASS: signed-out gate, Google callback preserves paddle intent, verified continue, hidden form and reference/receipt-only payment fields');
 })().catch(e=>{console.error(e);process.exitCode=1;});
