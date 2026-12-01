@@ -151,7 +151,7 @@
         cancelledNote.textContent = "Cancelled booking—original record retained. Do not reconfirm without checking availability.";
         act.appendChild(cancelledNote);
       }
-      if ((b.status === "confirmed" || b.status === "cancelled") && b.booker_id && window.DND_RESCHEDULES) addBtn("Venue reschedule / history", "btn-dark", function () { window.DND_RESCHEDULES.open(b); });
+      if ((b.status === "confirmed" || b.status === "cancelled") && b.booker_id && window.DND_RESCHEDULES) addBtn("Reschedule due to unforeseen event / history", "btn-dark", function () { window.DND_RESCHEDULES.open(b); });
       if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { if (window.confirm("Confirm only after checking actual payment received in GCash, the amount and reference—not just the uploaded image. Continue?")) setStatus(b.id, "confirmed"); });
       if (b.status !== "cancelled") addBtn(b.status === "pending" ? "❌ Reject" : "❌ Cancel", "btn-dark", function () {
         openRejection(b);
@@ -176,10 +176,6 @@
           image.onerror = function () { image.hidden = true; ADMIN.toast("Receipt image could not load or the link expired. Tap View receipt again. If it still fails, check Storage → payment-proofs."); };
           preview.appendChild(image);
           preview.appendChild(link);
-          var privacyHint = document.createElement("p");
-          privacyHint.className = "hint";
-          privacyHint.textContent = "Your receipt stays saved. Only this private viewing link expires after 60 seconds. Tap View receipt again whenever you need a fresh link.";
-          preview.appendChild(privacyHint);
           act.appendChild(preview);
         }).catch(function () { ADMIN.toast("Could not load receipt. Sign in with an approved Google admin; check Storage → payment-proofs and the booking payment_proof_path."); });
       });
@@ -198,7 +194,7 @@
       '<div class="field"><label for="rejectionChoice">Rejection reason</label><select id="rejectionChoice"><option value="proof">Missing / unreadable proof of payment</option><option value="taken">Time slot unavailable</option><option value="other">Other reason</option></select></div>' +
       '<div class="field"><label for="rejectionText">Customer-visible explanation</label><textarea id="rejectionText" rows="5" maxlength="380"></textarea></div>' +
       '<p class="hint">If you have already paid, please contact our team before making another payment.</p>' +
-      '<p class="hint">Releases this booking. At most 2 email jobs per reference; if the limit is used, contact the customer directly. Cancellation does not mean a refund has been processed.</p>' +
+      '<p class="hint">Releases this booking. At most 2 email jobs per reference; if the limit is used, contact the customer directly.</p>' +
       '<button type="button" id="rejectionSave" class="btn btn-dark">Save rejection / cancellation</button><button type="button" id="rejectionBack" class="btn btn-ghost">Go back</button>';
     document.body.appendChild(modal);
     $("rejectionReference").textContent = booking.booking_ref;

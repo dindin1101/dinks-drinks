@@ -12,7 +12,6 @@
     $("emailPreview").textContent = "Subject: Dinks & Drinks — " + titles[status] + " | DND-EXAMPLE\n\n" + titles[status] +
       "\n\n" + $(emailFields[status]).value.trim() + "\n\nReference: DND-EXAMPLE\nDate: [booking date] (Philippine time)\nType: Court rental\nCourt 1: [selected hour]\nBooking total: " + D.peso(total) + "\nPayment method: Over the Counter\n\n" +
       (status === "pending" ? "This email is not proof of verified payment. Please wait for team confirmation.\n\n" : "") +
-      (status === "cancelled" ? "Cancellation does not mean a refund has been processed. Contact the team regarding payment.\n\n" : "") +
       $("setEmailFooter").value.trim() + "\n\nIf you did not make this booking, contact us. Do not send passwords or verification codes.";
   }
 
