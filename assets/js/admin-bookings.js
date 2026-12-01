@@ -103,7 +103,7 @@
           '<div class="bk-overview-field"><span class="bk-field-label">Play date</span><span>' + D.friendlyDate(b.date) + '</span></div>' +
           '<div class="bk-overview-field"><span class="bk-field-label">Court &amp; time</span><span>' + D.esc(slotText(b)) + '</span></div>' +
           '<div class="bk-overview-field"><span class="bk-field-label">Booking amount</span><strong>' + D.peso(b.total_amount) + '</strong>' + (b.status === 'pending' ? '<small>Payment awaiting review</small>' : '') + '</div></div>' +
-        '<details class="bk-manage"><summary aria-label="Manage booking and view details">Manage booking</summary><div class="bk-main">' +
+        '<details class="bk-manage"><summary aria-label="Manage booking and view details">Click to manage booking</summary><div class="bk-main">' +
           '<span class="bk-ref">' + D.esc(b.booking_ref) + "</span> " +
           '<span class="status-pill st-' + D.esc(b.status) + '">' + D.esc(b.status) + "</span>" + dayTag + "<br>" +
           (b.public_nickname ? "Public nickname: " + D.esc(D.properName(b.public_nickname)) + "<br>" : "") +
@@ -165,7 +165,7 @@
           // Show a private preview and link; delayed popups are often blocked on phones.
           var link = document.createElement("a");
           link.href = res.data.signedUrl; link.target = "_blank"; link.rel = "noopener noreferrer";
-          link.textContent = "Open receipt (link expires in 60 seconds)";
+          link.textContent = "Open receipt in a new tab";
           var old = act.querySelector(".receipt-preview");
           if (old) old.remove();
           var preview = document.createElement("div");
@@ -176,6 +176,10 @@
           image.onerror = function () { image.hidden = true; ADMIN.toast("Receipt image could not load or the link expired. Tap View receipt again. If it still fails, check Storage → payment-proofs."); };
           preview.appendChild(image);
           preview.appendChild(link);
+          var privacyHint = document.createElement("p");
+          privacyHint.className = "hint";
+          privacyHint.textContent = "Your receipt stays saved. Only this private viewing link expires after 60 seconds. Tap View receipt again whenever you need a fresh link.";
+          preview.appendChild(privacyHint);
           act.appendChild(preview);
         }).catch(function () { ADMIN.toast("Could not load receipt. Sign in with an approved Google admin; check Storage → payment-proofs and the booking payment_proof_path."); });
       });
