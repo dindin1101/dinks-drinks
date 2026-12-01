@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Bookings Dashboard — Dinks &amp; Drinks</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="../assets/img/logo.png">
@@ -40,6 +40,12 @@
 
 <main class="admin-main">
   <section id="dashView" hidden>
+    <div class="booking-admin-tabs" role="tablist" aria-label="Bookings views">
+      <button type="button" class="btn btn-dark" id="bookingQueueTab" role="tab" aria-selected="true" aria-controls="bookingQueuePanel" tabindex="0">Booking Queue</button>
+      <button type="button" class="btn btn-ghost" id="bookingSummaryTab" role="tab" aria-selected="false" aria-controls="bookingSummaryPanel" tabindex="-1">Booking Summary</button>
+    </div>
+    <section id="bookingSummaryPanel" role="tabpanel" aria-labelledby="bookingSummaryTab" hidden>
+    <h1 class="panel-title">Booking Summary</h1>
     <div class="stat-cards">
       <div class="stat-card"><div class="s-num" id="statToday">0</div><div class="s-lab">Bookings today</div></div>
       <div class="stat-card"><div class="s-num" id="statPending">0</div><div class="s-lab">⏳ Pending — needs checking</div></div>
@@ -57,6 +63,9 @@
       <p class="hint">Compared with Free-plan reference limits: 1 GB files / 500 MB database. Estimates for this project only; not an exact billing meter. Check Supabase Usage for official totals, bandwidth and plan limits. No automatic deletion or upgrade.</p>
     </section>
 
+    </section>
+    <section id="bookingQueuePanel" role="tabpanel" aria-labelledby="bookingQueueTab">
+    <h1 class="panel-title">Booking Queue</h1>
     <div class="filters">
       <input type="date" id="fDate" aria-label="Filter by date">
       <select id="fStatus" aria-label="Filter by status">
@@ -78,6 +87,7 @@
     <p class="hint">Processes up to 5 eligible queued emails. Booking status is saved even if email delivery fails. Failed/uncertain emails need manual review in Supabase.</p>
     <div id="bkList" class="bk-list"></div>
     <p id="bkEmpty" class="hint center" hidden>No bookings match your filters yet.</p>
+    </section>
   </section>
 </main>
 
@@ -86,5 +96,6 @@
 <script src="../assets/js/admin-common.js"></script>
 <script src="../assets/js/admin-bookings.js"></script>
 <script src="../assets/js/admin-usage.js"></script>
+<script src="../assets/js/admin-booking-tabs.js"></script>
 </body>
 </html>
