@@ -462,3 +462,8 @@ body.nav-open .admin-side{transform:none}
 .login-browser-tip{margin-top:18px;line-height:1.6}
 @media(max-width:390px){.login-box{padding:24px 18px}.login-sub{letter-spacing:.04em}}
 @media(max-height:520px) and (orientation:landscape){.login-page{align-items:start}.login-box{padding-top:20px}.login-box img{width:64px;height:64px}}
+
+.booking-admin-tabs{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:20px}
+.booking-admin-tabs .btn{min-height:44px;touch-action:manipulation;white-space:normal}
+.booking-admin-tabs [aria-selected="false"]{color:var(--navy);border:1px solid #CBD5E0;background:#fff}
+@media(max-width:480px){.booking-admin-tabs .btn{flex:1;font-size:16px}.admin-main input,.admin-main select,.admin-main textarea{font-size:16px}}
