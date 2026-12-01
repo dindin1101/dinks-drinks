@@ -97,7 +97,12 @@
         : "🧾 Over the Counter";
       var dayTag = b.date === today ? ' <span class="day-tag">TODAY</span>' : "";
       card.innerHTML =
-        '<div class="bk-main">' +
+        '<div class="bk-row-overview">' +
+          '<div><span class="bk-ref">' + D.esc(b.booking_ref) + '</span> <span class="status-pill st-' + D.esc(b.status) + '">' + D.esc(b.status) + '</span>' + dayTag + '</div>' +
+          '<strong>' + D.esc(D.properName(b.public_nickname || b.customer_name)) + '</strong>' +
+          '<div>' + D.friendlyDate(b.date) + ' · ' + D.esc(slotText(b)) + '</div>' +
+          '<strong>' + D.peso(b.total_amount) + '</strong></div>' +
+        '<details class="bk-manage"><summary>Manage / view details</summary><div class="bk-main">' +
           '<span class="bk-ref">' + D.esc(b.booking_ref) + "</span> " +
           '<span class="status-pill st-' + D.esc(b.status) + '">' + D.esc(b.status) + "</span>" + dayTag + "<br>" +
           (b.public_nickname ? "Public nickname: " + D.esc(D.properName(b.public_nickname)) + "<br>" : "") +
@@ -110,7 +115,7 @@
           (b.cancellation_reason ? "<br>Reason: " + D.esc(b.cancellation_reason) : "") +
           (b.notes ? "<br>📝 " + D.esc(b.notes) : "") +
         "</div>" +
-        '<div class="bk-actions"></div>';
+        '<div class="bk-actions"></div></details>';
       var act = card.querySelector(".bk-actions");
       function addBtn(label, cls, fn) {
         var btn = document.createElement("button");
