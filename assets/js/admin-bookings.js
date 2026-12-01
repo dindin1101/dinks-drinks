@@ -3,7 +3,29 @@
   "use strict";
   var D = window.DND, ADMIN = window.ADMIN;
   var $ = function (id) { return document.getElementById(id); };
-  var allBookings = [];
+  var allBookings = [], attendanceEvents = [], attendanceAvailable = false;
+  function syncQueueTabs() {
+    var selected = $("fStatus").value;
+    document.querySelectorAll("[data-queue-status]").forEach(function (button) {
+      var active = button.getAttribute("data-queue-status") === selected;
+      button.setAttribute("aria-pressed", String(active));
+      button.className = "btn btn-sm " + (active ? "btn-dark" : "btn-ghost");
+    });
+    $("queueStatusNotice").textContent = "Showing " + (selected || "all") + " bookings. Confirmed and cancelled bookings move to their matching tabs.";
+  }
+  function markAttendance(booking, status) {
+    var reason = window.prompt("Attendance: " + status.replace(/_/g, " ") + ". Enter an observation or correction reason (5–380 characters). No slot will be released.");
+    if (reason === null) return;
+    if (reason.trim().length < 5 || reason.trim().length > 380) return ADMIN.toast("Enter a reason of 5–380 characters.");
+    D.getSupabase().then(function (sb) {
+      if (!sb) throw new Error("Live admin connection required.");
+      return sb.rpc("admin_mark_attendance", { p_booking_id: booking.id, p_attendance: status, p_reason: reason.trim() });
+    }).then(function (res) {
+      if (res.error) throw res.error;
+      return load();
+    }).then(function () { ADMIN.toast("Attendance saved. Booking and payment status unchanged."); }).catch(function (err) { ADMIN.toast("Attendance not saved: " + (err.message || "Check connection and permissions.")); });
+  }
+
 
   function slotText(b) {
     if (b.booking_type === "openplay") {
@@ -45,18 +67,19 @@
   }
 
   function renderStats() {
-    var today = D.isoDate(new Date());
+    var today = D.manilaDate();
     var active = allBookings.filter(function (b) { return b.status !== "cancelled"; });
     $("statToday").textContent = active.filter(function (b) { return b.date === today; }).length;
     $("statPending").textContent = active.filter(function (b) { return b.status === "pending" && b.date >= today; }).length;
     $("statUpcoming").textContent = active.filter(function (b) { return b.date >= today; }).length;
     var rev = allBookings
-      .filter(function (b) { return b.status === "confirmed" && b.date >= today; })
+      .filter(function (b) { return b.status === "confirmed" && b.date === today; })
       .reduce(function (sum, b) { return sum + Number(b.total_amount || 0); }, 0);
     $("statRevenue").textContent = D.peso(rev);
   }
 
   function renderList() {
+    syncQueueTabs();
     var list = applyFilters(allBookings).sort(function (a, b) {
       if (a.date !== b.date) return a.date < b.date ? -1 : 1;
       return Number(a.start_hour) - Number(b.start_hour);
@@ -64,7 +87,7 @@
     var box = $("bkList");
     box.innerHTML = "";
     $("bkEmpty").hidden = list.length > 0;
-    var today = D.isoDate(new Date());
+    var today = D.manilaDate();
 
     list.forEach(function (b) {
       var card = document.createElement("div");
@@ -97,7 +120,33 @@
         btn.addEventListener("click", fn);
         act.appendChild(btn);
       }
-      if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { setStatus(b.id, "confirmed"); });
+      var events = attendanceEvents.filter(function (event) { return event.booking_id === b.id; });
+      var attendance = document.createElement("p");
+      attendance.className = "hint";
+      attendance.textContent = attendanceAvailable ? "Attendance: " + (events.length ? events[0].attendance.replace(/_/g, " ") : "Not checked") : "Attendance unavailable—refresh or contact the administrator. Do not assume absent.";
+      act.appendChild(attendance);
+      if (b.status === "confirmed" && attendanceAvailable) {
+        addBtn("Mark checked in", "btn-lime", function () { markAttendance(b, "checked_in"); });
+        addBtn("Mark no-show", "btn-dark", function () { markAttendance(b, "no_show"); });
+        if (events.length) addBtn("Correct attendance", "btn-ghost", function () { markAttendance(b, "not_checked"); });
+      }
+      if (events.length) {
+        var history = document.createElement("details"), heading = document.createElement("summary");
+        heading.textContent = "Attendance history (" + events.length + ")"; history.appendChild(heading);
+        events.forEach(function (event) {
+          var entry = document.createElement("p");
+          entry.textContent = new Date(event.marked_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" }) + " PHT · " + event.attendance.replace(/_/g, " ") + " · Staff ID: " + event.marked_by + " · " + event.reason;
+          history.appendChild(entry);
+        });
+        act.appendChild(history);
+      }
+      if (b.status === "cancelled") {
+        var cancelledNote = document.createElement("p"); cancelledNote.className = "hint";
+        cancelledNote.textContent = "Cancelled booking—original record retained. Do not reconfirm without checking availability.";
+        act.appendChild(cancelledNote);
+      }
+      if ((b.status === "confirmed" || b.status === "cancelled") && b.booker_id && window.DND_RESCHEDULES) addBtn("Venue reschedule / history", "btn-dark", function () { window.DND_RESCHEDULES.open(b); });
+      if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { if (window.confirm("Confirm only after checking actual payment received in GCash, the amount and reference—not just the uploaded image. Continue?")) setStatus(b.id, "confirmed"); });
       if (b.status !== "cancelled") addBtn(b.status === "pending" ? "❌ Reject" : "❌ Cancel", "btn-dark", function () {
         openRejection(b);
       });
@@ -184,7 +233,13 @@
     }
     return ready.then(function () { return D.adminListBookings(); }).then(function (list) {
       allBookings = list || [];
-      renderList();
+      return D.getSupabase().then(function (sb) {
+        if (!sb) { attendanceAvailable = false; return; }
+        return sb.from("booking_attendance_events").select("*").order("marked_at", { ascending: false }).limit(5000).then(function (res) {
+          attendanceAvailable = !res.error;
+          attendanceEvents = res.error ? [] : (res.data || []);
+        });
+      }).catch(function () { attendanceAvailable = false; attendanceEvents = []; }).then(renderList);
     }).catch(function (err) {
       console.error(err);
       $("bkList").innerHTML = '<p class="form-error">Could not load bookings. If you just connected Supabase, make sure you ran the SQL in supabase/schema.sql and you are logged in as the admin user.</p>';
@@ -196,6 +251,9 @@
       ADMIN.initShell({ active: "dashboard" }, user);
       $("dashView").hidden = false;
       ["fDate", "fStatus", "fType"].forEach(function (id) { $(id).addEventListener("change", renderList); });
+      document.querySelectorAll("[data-queue-status]").forEach(function (button) {
+        button.addEventListener("click", function () { $("fStatus").value = button.getAttribute("data-queue-status"); renderList(); });
+      });
       $("fSearch").addEventListener("input", renderList);
       $("clearFilters").addEventListener("click", function () {
         $("fDate").value = ""; $("fStatus").value = ""; $("fType").value = ""; $("fSearch").value = "";

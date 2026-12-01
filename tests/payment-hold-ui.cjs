@@ -15,7 +15,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
  clock+=151000;intervals.forEach(fn=>fn());assert.match(nodes.paymentHoldStatus.textContent,/about to expire/);
  clock+=30000;intervals.forEach(fn=>fn());assert.equal(H.valid(),false);assert.equal(nodes.gcashBox.hidden,true);assert.match(nodes.paymentHoldStatus.textContent,/do not pay again/);assert(refreshes>0);
  assert.equal(rpcCalls.filter(n=>n==='reserve_payment_hold').length,1);
- const html=fs.readFileSync('booking.html','utf8');assert(html.includes('id="gcashBox" class="gcash-box" hidden'));assert(html.includes('3️⃣ Time of payment'));assert(html.includes('4️⃣ Date of payment'));assert(html.includes('5️⃣ Upload proof of payment'));
+ const html=fs.readFileSync('booking.html','utf8');assert(html.includes('id="gcashBox" class="gcash-box" hidden'));assert(!html.includes('id="paymentTime"'));assert(!html.includes('id="paymentDate"'));assert(html.includes('3️⃣ Upload proof of payment'));
  const admin=fs.readFileSync('assets/js/admin-bookings.js','utf8');assert(admin.includes('id="rejectionChoice"'));assert(admin.includes('If you have already paid, please contact our team before making another payment.'));
  console.log('PASS: server hold gates GCash, 3-minute clock, warning, expiry hides payment and refreshes, rejection dropdown/reminder');
 })().catch(e=>{console.error(e);process.exitCode=1;});

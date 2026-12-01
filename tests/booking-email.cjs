@@ -72,3 +72,8 @@ assert(lastMail.htmlBody.includes('href="https://www.facebook.com/dinksNdrinks"'
 assert(lastMail.body.includes('Need help? Message us on Facebook: https://www.facebook.com/dinksNdrinks'));
 assert(lastMail.htmlBody.includes('This is an automated booking update'));
 console.log('PASS: centered logo header, explicit Facebook help in HTML/plain text, automated-message footer');
+
+const invitation={...job,id:crypto.randomUUID(),status:'confirmed',kind:'reschedule_invitation',reschedule_url:'https://dinksndrinks.vercel.app/reschedule?id=11111111-1111-4111-8111-111111111111',email_message:'Venue maintenance. Your schedule has NOT changed. Sign in using the booking account.'};
+assert.equal(call(envelope(invitation)).ok,true);assert(lastMail.subject.includes('reschedule invitation'));assert(lastMail.htmlBody.includes(invitation.reschedule_url));assert(lastMail.body.includes('NOT changed'));assert.equal(call(envelope(invitation)).duplicate,true);
+assert.equal(call(envelope({...invitation,id:crypto.randomUUID(),kind:'reschedule_decision'})).ok,true);assert(lastMail.subject.includes('reschedule decision'));
+console.log('PASS: signed reschedule invitation/decision branding, same-account link and duplicate suppression');

@@ -208,18 +208,9 @@
                 <input type="text" id="gcashRef" placeholder="e.g. 1234 567 891011" inputmode="numeric">
               </div>
               <div class="field">
-                <label for="paymentTime">3️⃣ Time of payment *</label>
-                <input type="time" id="paymentTime" step="60" aria-describedby="paymentWhenHint">
-              </div>
-              <div class="field">
-                <label for="paymentDate">4️⃣ Date of payment *</label>
-                <input type="date" id="paymentDate" aria-describedby="paymentWhenHint">
-                <p id="paymentWhenHint" class="hint">Enter the date and time shown on your GCash receipt, in Philippine time (UTC+8). These details will be checked by our team; they do not verify payment automatically.</p>
-              </div>
-              <div class="field">
-                <label for="gcashProof">5️⃣ Upload proof of payment *</label>
-                <input type="file" id="gcashProof" accept="image/jpeg,image/png,image/webp" aria-describedby="proofHint">
-                <p id="proofHint" class="hint">JPG, PNG or WebP, up to 1 MB. Include the amount and reference number. Only the team can view your receipt.</p>
+                <label for="gcashProof">3️⃣ Upload proof of payment *</label>
+                <input type="file" id="gcashProof" accept="image/jpeg,image/png,image/webp" aria-describedby="proofHint proofStatus">
+                <p id="proofHint" class="hint">JPG, PNG or WebP, maximum 1 MB. Larger files will not be accepted. Keep the recipient, amount and reference number readable. Only the team can view your receipt.</p>
                 <p id="proofStatus" class="hint" role="status"></p>
                 <img id="proofPreview" class="proof-preview" alt="Selected payment receipt" hidden>
               </div>
@@ -276,7 +267,7 @@
 <details><summary>Is Open Play charged per hour?</summary><p>No. Open Play is charged per player, per session—not per hour. It is a shared session on Court 2 from 6–11 PM, not a private court rental. Regular fee: ₱150/player/session; Dec. 1–7, 2026 promo: ₱100/player/session. Equipment charges are separate.</p></details>
 <details><summary>What if I arrive late?</summary><p>Late arrival does not extend your reservation. Setup and pack-up are included in your booked time. Please vacate by your scheduled end time.</p></details>
 <details><summary>What is the cancellation policy?</summary><p>Customer cancellations are non-refundable, subject to applicable law. If the venue cancels, our team will coordinate a replacement schedule with you, subject to availability and your confirmation. Your statutory rights remain unaffected.</p></details>
-<details><summary>Who can I contact?</summary><p>Message our <a href="https://www.facebook.com/dinksNdrinks">official Facebook page</a> or email <a href="mailto:dinksdrinks.bookings@gmail.com">dinksdrinks.bookings@gmail.com</a>. If you already paid, include your booking reference and GCash reference—do not pay again.</p></details>
+<details><summary>Who can I contact?</summary><p>Message our <a href="https://www.facebook.com/dinksNdrinks">official Facebook page</a> or call us <a href="tel:+639177082805">+63 917 708 2805</a>. If you already paid, include your booking reference and GCash reference—do not pay again.</p></details>
 </section>
 </main>
 
@@ -297,7 +288,7 @@
 <dialog id="paymentReadyDialog" class="booking-notice" aria-labelledby="paymentReadyTitle" aria-describedby="paymentReadyDescription">
   <h2 id="paymentReadyTitle">Get ready to pay 📱</h2>
   <p id="paymentReadyDescription">Before reserving, make sure your GCash app is ready, you have enough balance, and your internet connection is stable.</p>
-  <ul><li>After we successfully reserve your selection, you have <strong>3 minutes</strong> to pay, enter your receipt details and upload proof.</li><li>Keep this booking tab open so you can return after using GCash.</li></ul>
+  <ul><li>After we successfully reserve your selection, you have <strong>3 minutes</strong> to pay, enter your GCash reference and upload proof.</li><li>Keep this booking tab open so you can return after using GCash.</li></ul>
   <p class="hint">No timer has started yet. Your slot is not reserved while you prepare; availability will be checked when you continue. Do not pay until your hold is confirmed and payment instructions appear.</p>
   <p class="hint">Already paid? Contact our team before making another payment.</p>
   <button type="button" id="paymentReadyConfirm" class="btn btn-lime">I’m ready—reserve my slot</button>
