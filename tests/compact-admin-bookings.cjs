@@ -1,6 +1,6 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const source=fs.readFileSync('assets/js/admin-bookings.js','utf8'),css=fs.readFileSync('assets/css/styles.css','utf8');
-assert(source.includes('class="bk-row-overview"'));assert(source.includes('<details class="bk-manage"><summary><span class="bk-field-label">Actions</span>Manage / view details</summary>'));
+assert(source.includes('class="bk-row-overview"'));assert(source.includes('<details class="bk-manage"><summary aria-label="Manage booking and view details">Manage booking</summary>'));
 for(const label of ['Mark checked in','Mark no-show','Correct attendance','View receipt','Venue reschedule / history','✅ Confirm','❌ Reject'])assert(source.includes(label));
 assert(source.includes('D.esc(D.properName(b.customer_name))'));
 for(const label of ['Booking reference / Status','Customer name','Play date','Court &amp; time','Booking amount','Payment awaiting review'])assert(source.includes(label));assert(css.includes('.bk-manage:not([open])'));assert(css.includes('@media(max-width:760px)'));assert(css.includes('.bk-manage{display:block'));assert(css.includes('summary:focus-visible'));assert(css.includes('min-height:48px'));assert(!css.includes('.bk-manage{display:contents}'));
