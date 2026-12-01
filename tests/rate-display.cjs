@@ -5,7 +5,7 @@ const D=context.window.DND;
 assert.equal(D.peso(250),'₱250.00');assert.equal(D.peso(80),'₱80.00');
 assert.equal(D.friendlyDate('2026-11-03'),'Nov. 03, 2026');
 assert.equal(D.properName("  mARY-jANE   o'NEIL "),"Mary-Jane O'Neil");
-assert.equal(D.DEFAULT_SETTINGS.court_open_hour,5);assert.equal(D.DEFAULT_SETTINGS.court_close_hour,23);
+assert.equal(D.DEFAULT_SETTINGS.court_open_hour,5);assert.equal(D.DEFAULT_SETTINGS.court_close_hour,24);
 assert.equal(D.DEFAULT_SETTINGS.openplay_rate,150);assert.equal(D.DEFAULT_SETTINGS.paddle_rate,80);assert.equal(D.DEFAULT_SETTINGS.ball_rate,50);
 assert.equal(D.hourLabel(24),'12:00 AM');
 console.log('PASS: requested rates, two-decimal prices, local Nov. 03, 2026 format, proper case and midnight label');
@@ -13,7 +13,7 @@ console.log('PASS: requested rates, two-decimal prices, local Nov. 03, 2026 form
 for(const date of ['2026-12-01','2026-12-07']) {
  const s=D.settingsForDate(D.DEFAULT_SETTINGS,date);
  assert.equal(s.court_rate,150);assert.equal(s.openplay_rate,100);
- assert.equal(s.court_open_hour,16);assert.equal(s.court_close_hour,23);
+ assert.equal(s.court_open_hour,16);assert.equal(s.court_close_hour,24);
  assert.equal(s.openplay_sessions[0].start_hour,18);
 }
 for(const date of ['2026-11-30','2026-12-08']) assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,date).court_rate,250);
@@ -34,3 +34,5 @@ assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-01').close_hour,23);
 console.log('PASS: Court2 Open Play closing23:00 retained on promo and regular dates');
 
 const ready=D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-08');assert(!D.openPlayCourt(ready,3));assert(D.openPlayCourt(ready,2));assert(!D.rentalBlocked(ready,3,20));assert(D.rentalBlocked(ready,2,5));
+
+assert.equal(D.hourLabel(24),"12:00 AM");

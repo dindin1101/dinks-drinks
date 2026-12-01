@@ -29,7 +29,7 @@
     </nav>
   </div>
 </header>
-<aside id="promoBanner" class="soft-opening-banner" aria-label="Soft opening promotion"><div class="wrap"><span>SOFT OPENING · DECEMBER 1–7, 2026</span><p>Rent a court: ₱150/hour · Open Play: ₱100/person</p><small>Venue hours: 4:00–11:00 PM during promo dates. Two courts open: Court 1 rental · Court 2 Open Play (6–11:00 PM). Court 3 unavailable. Paddle and ball charges are separate.</small></div></aside>
+<aside id="promoBanner" class="soft-opening-banner" aria-label="Soft opening promotion"><div class="wrap"><span>SOFT OPENING · DECEMBER 1–7, 2026</span><p>Rent a court: ₱150/hour · Open Play: ₱100/person</p><small>Rental hours: 4:00 PM–12 midnight during promo dates. Two courts open: Court 1 rental · Court 2 Open Play (6–11:00 PM). Court 3 unavailable. Paddle and ball charges are separate.</small></div></aside>
 
 <div id="demoBanner" class="demo-banner" hidden>
   🧪 <strong>Demo mode</strong> — Supabase not connected yet, bookings are saved only in this browser. See <strong>README.md</strong> to go live.
@@ -40,6 +40,7 @@
     <div class="wrap"><a class="back-home" href="/">← Back to Home</a></div>
     <div class="wrap">
       <h2 class="sec-title">Book your game 🎾</h2>
+      <nav class="booking-progress" aria-label="Booking process"><ol><li>Choose slot</li><li>Details &amp; payment</li><li>Review by team</li></ol></nav>
 
       <section id="customerAuthGate" class="customer-auth" aria-labelledby="customerAuthTitle">
         <div class="customer-lock-panel"><div class="customer-lock" id="customerLockIcon" aria-hidden="true">🔒</div><p>BOOKING ACCESS</p><span id="customerLockStatus">Sign in to continue</span></div>
@@ -90,7 +91,7 @@
           <div class="panel" id="courtPanel">
             <h3 class="panel-title"><span class="pstep">3</span> Pick your court &amp; time</h3>
             <p id="courtRateNotice" class="selected-rate-notice" role="status"></p>
-            <p id="courtHoursHint" class="hint">Rental courts close at 11 PM; the last slot is 10–11 PM. Court 2 Open Play ends at 11 PM. Tap a green slot to select it. You can pick multiple hours — even on different courts.</p>
+            <p id="courtHoursHint" class="hint">Rental courts close at midnight; the last slot is 11 PM–12 midnight. Court 2 Open Play ends at 11 PM. Tap a green slot to select it. You can pick multiple hours — even on different courts.</p>
             <div class="legend">
               <span><i class="lg lg-free"></i> Available</span>
               <span><i class="lg lg-sel"></i> Selected</span>
@@ -179,7 +180,7 @@
               </button>
             </div>
 
-            <p class="hint"><strong>GCash cancellation policy:</strong> Customer-requested cancellations after verified GCash payment are non-refundable, subject to applicable consumer rights. Contact the team for booking concerns. For venue cancellations, duplicate payments or payment without a secured slot, contact us to arrange an appropriate refund or an agreed reschedule. Please check your date, schedule and total before paying.</p>
+            <p class="hint"><strong>GCash cancellation policy:</strong> Customer cancellations are non-refundable, subject to applicable law. If the venue cancels, our team will coordinate a replacement schedule with you, subject to availability and your confirmation. Your statutory rights remain unaffected. Please check your date, schedule and total before paying.</p>
             <p class="hint"><strong>Payment reminder:</strong> a temporary hold lasts 3 minutes. Submit your receipt before it expires to save a pending booking. If a slot becomes unavailable after you pay, contact us with your GCash reference and receipt—do not pay again.</p>
             <div class="payment-hold-panel">
               <button type="button" id="reservePaymentBtn" class="btn btn-lime btn-block">Reserve slot &amp; proceed to payment</button>
@@ -242,7 +243,8 @@
             <span>Total</span>
             <strong id="summaryTotal">₱0</strong>
           </div>
-          <button type="button" class="btn btn-lime btn-block btn-lg" id="confirmBtn">✅ Confirm Booking</button>
+          <p class="hint"><strong>Payment is checked manually.</strong> Uploading a receipt does not confirm your booking. Our team will verify the payment before approving your reservation.</p>
+          <button type="button" class="btn btn-lime btn-block btn-lg" id="confirmBtn">Submit booking for review</button>
           <p class="hint center">Questions? Message us on <a href="https://m.me/dinksNdrinks" target="_blank" rel="noopener">Messenger</a> anytime.</p>
         </aside>
       </div>
@@ -251,7 +253,7 @@
       <div id="successView" class="success-view" hidden>
         <div class="success-card">
           <div class="success-ico">🎉</div>
-          <h3>Booking received!</h3>
+          <h3>Booking submitted—pending review</h3>
           <p class="hint" id="successStatus">Your slot is reserved. Show this reference code when you arrive:</p>
           <p class="ref-code" id="successRef">DND-XXXXXX</p>
           <dl id="successBody" class="summary-body"></dl>
@@ -260,7 +262,7 @@
             <a class="btn btn-lime" id="messengerBtn" href="https://m.me/dinksNdrinks" target="_blank" rel="noopener">💬 Send to our Messenger</a>
             <button type="button" class="btn btn-white" id="bookAgainBtn">➕ Book another</button>
           </div>
-          <p class="hint"><strong>Booking policy:</strong> Customer-requested cancellations after verified GCash payment are non-refundable, subject to applicable consumer rights. Contact the team for booking concerns. For venue cancellations, duplicate payments or payment without a secured slot, contact us to arrange an appropriate refund or an agreed reschedule.</p>
+          <p class="hint"><strong>Booking policy:</strong> Customer cancellations are non-refundable, subject to applicable law. If the venue cancels, our team will coordinate a replacement schedule with you, subject to availability and your confirmation. Your statutory rights remain unaffected.</p>
           <p class="hint">Your booking is saved. Keep this reference even if the booking email is delayed or does not arrive. Check your Spam folder too.</p>
           <p class="hint" id="successNote">Tip: tap “Copy booking details”, then paste it in our Messenger chat so we can confirm you faster. Screenshot this page too! 📸</p>
         </div>
@@ -268,6 +270,14 @@
 
     </div>
   </section>
+
+<section class="wrap booking-faq" aria-labelledby="bookingFaqTitle"><h2 id="bookingFaqTitle">Booking questions</h2>
+<details><summary>When is my booking confirmed?</summary><p>Your booking is confirmed only after our team verifies your GCash payment and approves your reservation. Check your email for the decision. Keep your booking reference even if the email is delayed.</p></details>
+<details><summary>Is Open Play charged per hour?</summary><p>No. Open Play is charged per player, per session—not per hour. It is a shared session on Court 2 from 6–11 PM, not a private court rental. Regular fee: ₱150/player/session; Dec. 1–7, 2026 promo: ₱100/player/session. Equipment charges are separate.</p></details>
+<details><summary>What if I arrive late?</summary><p>Late arrival does not extend your reservation. Setup and pack-up are included in your booked time. Please vacate by your scheduled end time.</p></details>
+<details><summary>What is the cancellation policy?</summary><p>Customer cancellations are non-refundable, subject to applicable law. If the venue cancels, our team will coordinate a replacement schedule with you, subject to availability and your confirmation. Your statutory rights remain unaffected.</p></details>
+<details><summary>Who can I contact?</summary><p>Message our <a href="https://www.facebook.com/dinksNdrinks">official Facebook page</a> or email <a href="mailto:dinksdrinks.bookings@gmail.com">dinksdrinks.bookings@gmail.com</a>. If you already paid, include your booking reference and GCash reference—do not pay again.</p></details>
+</section>
 </main>
 
 <footer class="site-footer">

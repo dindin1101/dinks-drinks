@@ -1674,3 +1674,12 @@ revoke all on function public.payment_hold_availability(date) from public,anon;
 revoke all on function public.consume_payment_hold() from public;
 grant execute on function public.reserve_payment_hold(date,text,jsonb,integer,numeric,integer),public.release_payment_hold(uuid),public.payment_hold_availability(date) to authenticated;
 commit;
+
+-- Owner-approved rental extension: last slot 23:00–24:00, all play dates.
+-- Open Play remains 18:00–23:00. Existing bookings and prices unchanged.
+begin;
+insert into public.settings(key,value) values
+ ('court_close_hour','24'::jsonb),
+ ('promo_close_hour','24'::jsonb)
+on conflict(key) do update set value=excluded.value;
+commit;
