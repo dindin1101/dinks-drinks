@@ -3,7 +3,18 @@
   "use strict";
   var rescheduleId = new URLSearchParams(location.search).get("reschedule");
   if (rescheduleId && /^[a-f0-9-]{36}$/.test(rescheduleId)) {
-    location.replace("/reschedule?id=" + encodeURIComponent(rescheduleId));
+    // Complete Supabase callback processing before leaving /booking. Otherwise
+    // an implicit-flow token in the URL fragment would be discarded on redirect.
+    window.DND.getSupabase().then(function (sb) {
+      if (!sb) throw new Error("Live connection required");
+      return sb.auth.getSession();
+    }).then(function (res) {
+      if (res.error) throw res.error;
+      location.replace("/reschedule?id=" + encodeURIComponent(rescheduleId));
+    }).catch(function () {
+      var callbackStatus = document.getElementById("customerAuthStatus");
+      if (callbackStatus) callbackStatus.textContent = "Could not complete reschedule sign-in. Reopen your invitation link in Safari or Chrome and try again.";
+    });
     return;
   }
   var D = window.DND;
