@@ -512,3 +512,7 @@ body.nav-open .admin-side{transform:none}
 .bk-manage[open]>summary::after{transform:rotate(180deg)}
 @media(max-width:760px){.bk-manage>summary{justify-content:center;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.bk-manage>summary::after{transition:none}}
+/* Prominent brand-green manage action; navy text keeps contrast readable. */
+.bk-manage>summary{background:#9cc93e;color:#11263c;border-color:#9cc93e}
+.bk-manage>summary:hover,.bk-manage[open]>summary{background:#b0d75e;color:#11263c;border-color:#70a43e}
+.bk-manage>summary:focus-visible{outline-color:#1f3a57}

@@ -72,7 +72,6 @@ function doPost(e) {
       "Type: " + (job.type === "court" ? "Court rental" : "Open Play") + "\n" + schedule +
       "\nBooking total: PHP " + job.total.toFixed(2) + "\nPayment method: " + (job.payment === "gcash" ? "GCash" : "Over the Counter") +
       "\n\n" + (job.status === "pending" ? "This email is not proof of verified payment. Please wait for team confirmation.\n" : "") +
-      (job.status === "cancelled" ? "Cancellation does not mean a refund has been processed. Contact the team regarding payment.\n" : "") +
       "\n" + footer + "\n\nNeed help? Message us on Facebook: https://www.facebook.com/dinksNdrinks\n\n" +
       "If you did not make this booking, contact us. Do not send passwords or verification codes.";
     // Gmail-compatible inline HTML; every editable/dynamic value is escaped.
@@ -88,7 +87,7 @@ function doPost(e) {
     var statusLabel = {pending:"Pending confirmation", confirmed:"Confirmed", cancelled:"Cancelled"}[job.status];
     var heading = {pending:"We received your booking", confirmed:"Your court time is confirmed", cancelled:"Your booking has been cancelled"}[job.status];
     if (job.type === "openplay" && job.status === "confirmed") heading = "Your Open Play booking is confirmed";
-    var notice = job.status === "cancelled" ? "Cancellation does not mean a refund has been processed. Contact the team regarding payment." :
+    var notice = job.status === "cancelled" ? "For help with this booking, please contact our team using the Facebook link below." :
       job.status === "pending" ? "This email is not proof of verified payment. Please wait for team confirmation." :
       "This confirms your booking schedule. Keep your reference handy; contact our team for any payment questions.";
     if (job.kind === "reschedule_invitation") {

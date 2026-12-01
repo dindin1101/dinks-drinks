@@ -55,7 +55,7 @@ for (const status of ['pending','confirmed','cancelled']) {
   assert.equal(call(envelope({...job,id:crypto.randomUUID(),status})).ok,true);
   assert(lastMail.htmlBody.includes('DND-TEST'));
   assert(lastMail.body.includes('DND-TEST'));
-  if(status==='cancelled') assert(lastMail.htmlBody.includes('Cancellation does not mean a refund'));
+  if(status==='cancelled') assert(!lastMail.htmlBody.includes('Cancellation does not mean a refund'));
   if(status==='pending' && process.env.EMAIL_PREVIEW_PATH) fs.writeFileSync(process.env.EMAIL_PREVIEW_PATH,lastMail.htmlBody);
 }
 console.log('PASS: branded HTML for all statuses, plain-text fallback, escaped editable text, fixed safety notices');
