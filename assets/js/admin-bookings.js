@@ -67,7 +67,7 @@
   }
 
   function renderStats() {
-    var today = D.manilaDate();
+    var today = D.manilaDate(new Date());
     var active = allBookings.filter(function (b) { return b.status !== "cancelled"; });
     $("statToday").textContent = active.filter(function (b) { return b.date === today; }).length;
     $("statPending").textContent = active.filter(function (b) { return b.status === "pending" && b.date >= today; }).length;
@@ -87,7 +87,7 @@
     var box = $("bkList");
     box.innerHTML = "";
     $("bkEmpty").hidden = list.length > 0;
-    var today = D.manilaDate();
+    var today = D.manilaDate(new Date());
 
     list.forEach(function (b) {
       var card = document.createElement("div");
@@ -247,7 +247,13 @@
       }).catch(function () { attendanceAvailable = false; attendanceEvents = []; }).then(renderList);
     }).catch(function (err) {
       console.error(err);
-      $("bkList").innerHTML = '<p class="form-error">Could not load bookings. If you just connected Supabase, make sure you ran the SQL in supabase/schema.sql and you are logged in as the admin user.</p>';
+      $("bkEmpty").hidden = true;
+      var errorBox = document.createElement("p");
+      errorBox.className = "form-error";
+      errorBox.setAttribute("role", "alert");
+      errorBox.textContent = "Could not display bookings. Refresh and check your admin sign-in/connection. Do not rerun the complete database schema. Details: " + (err.message || "Unknown display error");
+      $("bkList").innerHTML = "";
+      $("bkList").appendChild(errorBox);
     });
   }
 
