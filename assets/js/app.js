@@ -1,6 +1,11 @@
 /* Dinks & Drinks Pickleball Zone — customer booking page logic */
 (function () {
   "use strict";
+  var rescheduleId = new URLSearchParams(location.search).get("reschedule");
+  if (rescheduleId && /^[a-f0-9-]{36}$/.test(rescheduleId)) {
+    location.replace("/reschedule?id=" + encodeURIComponent(rescheduleId));
+    return;
+  }
   var D = window.DND;
   var $ = function (id) { return document.getElementById(id); };
 

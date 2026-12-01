@@ -145,7 +145,8 @@
         cancelledNote.textContent = "Cancelled booking—original record retained. Do not reconfirm without checking availability.";
         act.appendChild(cancelledNote);
       }
-      if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { setStatus(b.id, "confirmed"); });
+      if ((b.status === "confirmed" || b.status === "cancelled") && b.booker_id && window.DND_RESCHEDULES) addBtn("Venue reschedule / history", "btn-dark", function () { window.DND_RESCHEDULES.open(b); });
+      if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { if (window.confirm("Confirm only after checking actual payment received in GCash, the amount and reference—not just the uploaded image. Continue?")) setStatus(b.id, "confirmed"); });
       if (b.status !== "cancelled") addBtn(b.status === "pending" ? "❌ Reject" : "❌ Cancel", "btn-dark", function () {
         openRejection(b);
       });

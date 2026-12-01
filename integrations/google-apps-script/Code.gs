@@ -54,6 +54,10 @@ function doPost(e) {
       schedule = job.slots.map(function (s) { return "Court " + Number(s.court) + ": " + hour(Number(s.hour)) + "–" + hour(Number(s.hour)+1); }).join("\n");
     }
     var statusText = {pending:"Booking received — pending confirmation",confirmed:"Booking confirmed",cancelled:"Booking cancelled"}[job.status];
+    if (job.kind && !["reschedule_invitation","reschedule_decision"].includes(job.kind)) return reply({ok:false,error:"invalid"});
+    if (job.kind === "reschedule_invitation") statusText = "Venue reschedule invitation — action required";
+    if (job.kind === "reschedule_decision") statusText = "Venue reschedule decision";
+
     var defaults = {
       pending: "Thank you for booking with Dinks & Drinks. We have received your request and will review it shortly.",
       confirmed: "Your booking is confirmed. Please arrive 15 minutes before your scheduled game and keep your reference handy.",
@@ -116,6 +120,9 @@ function doPost(e) {
       '<tr><td style="padding:20px 28px;background:#f7f5ee;border-top:1px solid #e3e6df;font-size:11px;line-height:1.8;color:#627183">' +
       'This is an automated booking update from Dinks &amp; Drinks Pickleball Zone.<br>If you did not make this booking, contact us. Do not send passwords or verification codes.<br>Dinks &amp; Drinks · Brgy. Magsaysay, Naguilian, Isabela</td></tr>' +
       '</table></td></tr></table></body></html>';
+    if (job.kind && typeof job.reschedule_url === "string" && /^https:\/\/dinksndrinks\.vercel\.app\/reschedule\?id=[a-f0-9-]{36}$/.test(job.reschedule_url)) {
+      htmlBody = htmlBody.replace('</body>', '<p style="text-align:center"><a href="' + escapeHtml(job.reschedule_url) + '">View your reschedule request</a></p></body>');
+    }
     // Mark before sending. An uncertain send is NOT retried blindly.
     props.setProperty(key,"sending:" + Date.now());
     MailApp.sendEmail({to:job.to, subject:"Dinks & Drinks — " + statusText + " | " + job.ref,

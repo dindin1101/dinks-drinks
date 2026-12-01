@@ -1,16 +1,28 @@
-# Admin operations rollout
+# Admin queue, attendance and venue reschedule rollout
 
-This change adds Queue status filters and append-only attendance. It does NOT implement automated reschedule invitations or modify booking email limits.
+## Included
+- Pending / Confirmed / Cancelled / All filters inside Booking Queue. Existing date/type/search filters combine with status. Confirmed revenue today uses Philippine today, not all future bookings.
+- Checked in / No-show / correction for confirmed bookings; reason, staff ID and PHT timestamp history. Attendance never releases a slot, changes payment or sends emails. No automatic grace-period policy is introduced. Cancelled records remain visible.
+- One venue-initiated reschedule cycle per confirmed Google-owned booking. Same customer Google UID required. Original schedule/payment snapshot retained. Customer explicitly proposes and consents; original schedule stays unchanged until admin approves. Existing atomic booking validation plus active payment hold checks protect final approval.
+- Separate maximum one invitation and one final decision email per reschedule cycle, explicitly approved by user. Original two booking-email cap unchanged. Failed/uncertain attempts are not automatically resent. No 50% fee, refund processing, expiry or forfeiture.
 
-1. Apply `supabase/updates/20261103_booking_attendance.sql` once using a migration. Safe to repeat. It only creates an attendance events table, admin-read policy and an admin-only RPC; it does not update or cancel bookings.
-2. Deploy this branch through review/merge. Existing confirmation, rejection, receipt and cancellation actions remain unchanged.
-3. Test as an approved Google admin: Pending, Confirmed, Cancelled and All filters; confirm a controlled booking and check it moves to Confirmed. Filters combine with date/type/search.
-4. Mark arrival for a confirmed controlled booking, correct it with a reason, inspect history. No-show cannot be marked before the booking starts. No grace period, automatic absence, slot release, cancellation, payment change or extra emails are introduced.
-5. If attendance storage is unavailable, show unavailable, not "absent". The booking queue still loads.
-6. Real-device iPhone and real-account production smoke tests remain required. Do not submit fake payment receipts for live customer bookings.
+## Production rollout order (do not enable invitation dispatch early)
+1. Apply `supabase/updates/20261103_booking_attendance.sql` and then `supabase/updates/20261103_venue_reschedule.sql` as migrations. Both are repeat-safe. Reschedule invitations are disabled by default via `venue_reschedule_enabled=false`. Do NOT rerun the older complete/pending bundles; they can reset hours.
+2. Update the existing Apps Script with the complete `integrations/google-apps-script/Code.gs` source, preserving setup functions/properties/secrets. Deploy > Manage deployments > Edit existing Web app deployment > New version > Deploy. Keep the SAME deployment URL and existing business sender. The assistant cannot perform this Google-console step through the Supabase connector. Do not enable invitations until updated template is deployed: the old sender can mislabel them as booking confirmations.
+3. Deploy `supabase/functions/send-reschedule-emails/index.ts` as `send-reschedule-emails`, JWT gateway OFF (the function validates the actual user and admin allowlist). Reuse existing BOOKING_ORIGIN, BOOKING_EMAIL_URL, BOOKING_EMAIL_SECRET and Supabase secrets. Never paste secrets into chat. This standalone function has no local imports.
+4. Review/merge this PR and wait for production Vercel success. Confirm `/reschedule` loads. Customer OAuth uses the already-allowed `/booking?reschedule=...` callback, then routes to `/reschedule`; no new Google client is needed. Booking updates still use Google account email; support FAQ uses Facebook/phone.
+5. After steps 1–4, enable invitations with:
+```sql
+insert into public.settings(key,value) values ('venue_reschedule_enabled','true'::jsonb)
+on conflict(key) do update set value=excluded.value;
+```
+6. Controlled test with an actual approved admin and a consenting customer account: confirm > invite > verify actual invitation inbox > sign in as wrong customer (denied) > correct customer proposes > admin approves > verify old claims released/new claims taken > verify decision inbox. No real GCash payment, fake customer receipt or edits to real customer bookings for testing. Check receipt flow separately.
 
-## Reschedule scope still pending
-
-Admin initiates for venue-side unforeseen events; customer must authenticate with the same booking Google account and agree to a replacement; admin finalizes only after atomic availability validation. Preserve payment and old/new schedule history. No customer fee, forfeiture or automatic migration of bookings is approved.
-
-Email constraint: existing maximum two booking-email jobs/reference (including failed/uncertain) remains in force. Do not silently add a third email or a different outbox to bypass it. Obtain explicit approval for separately bounded reschedule invitations/decisions before implementing automated dispatch. Do not label an action "sent" without successful transport acceptance, and do not equate that with inbox delivery.
+## Current MVP limits
+- Existing legacy bookings without `booker_id` cannot receive a same-account invitation. Do not guess/link an identity by email alone.
+- Same session and player count for Open Play; same number of rental hours moved together onto one rental court. A replacement with different rates/equipment pricing is rejected (`RATE_DIFFERENCE_CONTACT_TEAM`) instead of silently charging/repricing or overstating revenue. Promo-to-regular credits and split-court replacements need a separate accounting enhancement.
+- Proposals check availability but do not hold the new slot while awaiting admin approval. Approval rechecks atomically; if unavailable, original booking is unchanged. No automatic new payment is requested.
+- Invitation does not close/block a damaged court or cancel the original booking. Coordinate venue closures separately; do not imply a court is blocked by an invitation.
+- Only proposed requests can receive a final decision. One cycle; no automatic re-invites. Failed or uncertain email delivery needs manual review/direct customer contact using the secure link. A job stuck at `sending` is uncertain, not permission to resend.
+- Attendance history currently loads the most recent 5,000 events; bookings load the existing 500-row list. Staff IDs identify actors without public exposure; full event reporting/export is a future improvement.
+- Actual iPhone Safari OAuth and real inbox delivery require real-device/account testing. Unit/database tests are not a claim of production end-to-end readiness.
