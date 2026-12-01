@@ -393,7 +393,7 @@
   /* ---------- submit ---------- */
   function showError(msg) {
     var e = $("formError");
-    e.hidden = !msg;
+    e.hidden = true;
     e.textContent = msg || "";
     if (msg) {
       var notice = $("bookingNotice");
@@ -405,14 +405,30 @@
         notice.setAttribute("aria-describedby", "bookingNoticeMessage");
         notice.innerHTML = '<h2 id="bookingNoticeTitle">Please check your booking</h2><p id="bookingNoticeMessage"></p><button type="button" class="btn btn-dark" autofocus>Okay, review booking</button>';
         document.body.appendChild(notice);
-        notice.querySelector("button").addEventListener("click", function () { notice.close(); });
+        notice.querySelector("button").addEventListener("click", function () {
+          if (typeof notice.close === "function" && notice.open) notice.close();
+          else notice.removeAttribute("open");
+          var backdrop = $("bookingNoticeBackdrop");
+          if (backdrop) backdrop.remove();
+        });
       }
       $("bookingNoticeMessage").textContent = msg;
+      var nativeOpened = false;
       if (typeof notice.showModal === "function") {
-        if (!notice.open) notice.showModal();
-      } else {
-        e.scrollIntoView({ behavior: "smooth", block: "center" });
-        e.setAttribute("role", "alert");
+        try { if (!notice.open) notice.showModal(); nativeOpened = true; } catch (err) { /* Centered fallback below. */ }
+      }
+      if (!nativeOpened) {
+        if (!$("bookingNoticeBackdrop")) {
+          var backdrop = document.createElement("div");
+          backdrop.id = "bookingNoticeBackdrop";
+          backdrop.className = "booking-notice-backdrop";
+          document.body.appendChild(backdrop);
+        }
+        notice.setAttribute("open", "");
+        notice.setAttribute("role", "alertdialog");
+        notice.setAttribute("aria-modal", "true");
+        var okay = notice.querySelector("button");
+        if (okay.focus) okay.focus();
       }
     }
   }
@@ -670,7 +686,7 @@
           total: computeTotals().total, paddle: state.rentPaddle ? state.paddleQty : 0 };
       }, refreshAvailability, function () {
         if (D.properName($("custName").value).length < 2 || $("publicNickname").value.trim().length < 2 || !/^09\d{9}$/.test($("custMobile").value)) {
-          showError("Complete your name, public nickname and 11-digit09 mobile before reserving and paying."); return false;
+          showError("Complete your name, public nickname and 11-digit mobile number starting with 09 before reserving and paying."); return false;
         }
         return true;
       }, function (chosen) {

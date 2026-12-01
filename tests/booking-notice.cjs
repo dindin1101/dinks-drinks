@@ -10,3 +10,9 @@ assert.equal(opens,1);assert.equal(elements.bookingNoticeMessage.textContent,'<i
 button.click();assert.equal(closed,1);
 assert(s.includes('aria-describedby'));
 console.log('PASS: centered notice opens once, uses safe text, and closes via action');
+// Without native dialog support, still show a centered dismissible overlay, never the bottom banner.
+const fallbackNodes={formError:{}},fallbackButton={focus(){this.focused=true;},addEventListener(_event,fn){this.click=fn;}};
+const fallbackDocument={body:{appendChild(node){fallbackNodes[node.id]=node;if(node.id==='bookingNotice')fallbackNodes.bookingNoticeMessage={};}},createElement(){return {setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},remove(){delete fallbackNodes[this.id];},querySelector(){return fallbackButton;}};}};
+vm.runInNewContext(functionSource+';showError("Complete your details");',{document:fallbackDocument,$:id=>fallbackNodes[id]});
+assert.equal(fallbackNodes.formError.hidden,true);assert(fallbackNodes.bookingNoticeBackdrop);assert.equal(fallbackNodes.bookingNotice['aria-modal'],'true');assert.equal(fallbackNodes.bookingNoticeMessage.textContent,'Complete your details');assert(fallbackButton.focused);fallbackButton.click();assert(!fallbackNodes.bookingNoticeBackdrop);
+console.log('PASS: unsupported-dialog fallback is modal, focused, dismissible and hides inline validation banner');

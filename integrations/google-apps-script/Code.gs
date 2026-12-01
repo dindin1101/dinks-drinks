@@ -91,6 +91,15 @@ function doPost(e) {
     var notice = job.status === "cancelled" ? "Cancellation does not mean a refund has been processed. Contact the team regarding payment." :
       job.status === "pending" ? "This email is not proof of verified payment. Please wait for team confirmation." :
       "This confirms your booking schedule. Keep your reference handy; contact our team for any payment questions.";
+    if (job.kind === "reschedule_invitation") {
+      statusLabel = "Replacement schedule requested";
+      heading = "We’re sorry—let’s arrange a new schedule";
+      notice = "Your original booking has not moved. A replacement request is subject to availability and final team approval. No additional rescheduling payment is required.";
+    } else if (job.kind === "reschedule_decision") {
+      statusLabel = "Reschedule update";
+      heading = "An update on your replacement request";
+      notice = "Please read the decision above. Only an approved replacement changes your schedule. Do not pay again.";
+    }
     var chipColor = job.status === "cancelled" ? "#f5e7e4" : job.status === "confirmed" ? "#edf5dc" : "#fff3cd";
     var htmlBody = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>' +
       '<body style="margin:0;padding:0;background:#f7f5ee;color:#1f3a57;font-family:Arial,Helvetica,sans-serif;font-weight:400">' +

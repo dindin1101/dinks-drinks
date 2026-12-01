@@ -485,3 +485,7 @@ body.nav-open .admin-side{transform:none}
 @media(max-width:1100px){.bk-row-overview{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}}
 @media(max-width:600px){.bk-card{grid-template-columns:minmax(0,1fr);padding:14px}.bk-row-overview{grid-template-columns:minmax(0,1fr) auto}.bk-row-overview>:first-child,.bk-row-overview>:nth-child(3){grid-column:1/-1}.bk-manage>summary{justify-content:flex-start}.bk-manage>.bk-actions{display:flex;flex-direction:column;align-items:stretch}.bk-manage:not([open])>.bk-actions{display:none}.bk-actions .btn{min-height:44px;white-space:normal}}
 .water-claim-panel{margin-top:16px;padding:14px;border:1px solid #c9ddb0;border-radius:12px;background:#f1f7e5}.water-claim-panel details{margin-top:12px}.water-claim-panel p{overflow-wrap:anywhere}
+/* Validation notices remain centered even on browsers without showModal. */
+#bookingNotice[open]{position:fixed;inset:0;margin:auto;height:fit-content;max-height:85vh;z-index:10001}
+.booking-notice-backdrop{position:fixed;inset:0;background:rgba(17,38,60,.65);z-index:10000}
+#bookingNotice button{min-height:44px}#bookingNoticeMessage{line-height:1.7}

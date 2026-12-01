@@ -55,6 +55,7 @@
     return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
   }
   function manilaDate(d) {
+    d = d || new Date();
     var shifted = new Date(d.getTime() + 8 * 60 * 60 * 1000);
     return shifted.getUTCFullYear() + "-" + pad(shifted.getUTCMonth() + 1) + "-" + pad(shifted.getUTCDate());
   }
