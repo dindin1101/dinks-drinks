@@ -98,11 +98,12 @@
       var dayTag = b.date === today ? ' <span class="day-tag">TODAY</span>' : "";
       card.innerHTML =
         '<div class="bk-row-overview">' +
-          '<div><span class="bk-ref">' + D.esc(b.booking_ref) + '</span> <span class="status-pill st-' + D.esc(b.status) + '">' + D.esc(b.status) + '</span>' + dayTag + '</div>' +
-          '<strong>' + D.esc(D.properName(b.public_nickname || b.customer_name)) + '</strong>' +
-          '<div>' + D.friendlyDate(b.date) + ' · ' + D.esc(slotText(b)) + '</div>' +
-          '<strong>' + D.peso(b.total_amount) + '</strong></div>' +
-        '<details class="bk-manage"><summary>Manage / view details</summary><div class="bk-main">' +
+          '<div class="bk-overview-field"><span class="bk-field-label">Booking reference / Status</span><div><span class="bk-ref">' + D.esc(b.booking_ref) + '</span> <span class="status-pill st-' + D.esc(b.status) + '">' + D.esc(b.status) + '</span>' + dayTag + '</div></div>' +
+          '<div class="bk-overview-field"><span class="bk-field-label">Customer name</span><strong>' + D.esc(D.properName(b.customer_name)) + '</strong></div>' +
+          '<div class="bk-overview-field"><span class="bk-field-label">Play date</span><span>' + D.friendlyDate(b.date) + '</span></div>' +
+          '<div class="bk-overview-field"><span class="bk-field-label">Court &amp; time</span><span>' + D.esc(slotText(b)) + '</span></div>' +
+          '<div class="bk-overview-field"><span class="bk-field-label">Booking amount</span><strong>' + D.peso(b.total_amount) + '</strong>' + (b.status === 'pending' ? '<small>Payment awaiting review</small>' : '') + '</div></div>' +
+        '<details class="bk-manage"><summary><span class="bk-field-label">Actions</span>Manage / view details</summary><div class="bk-main">' +
           '<span class="bk-ref">' + D.esc(b.booking_ref) + "</span> " +
           '<span class="status-pill st-' + D.esc(b.status) + '">' + D.esc(b.status) + "</span>" + dayTag + "<br>" +
           (b.public_nickname ? "Public nickname: " + D.esc(D.properName(b.public_nickname)) + "<br>" : "") +
