@@ -2,7 +2,7 @@
  "use strict";
  var D=window.DND,$=function(id){return document.getElementById(id);},id=new URLSearchParams(location.search).get("id"),sb;
  function failure(err){
- var messages={BOOKING_ACCOUNT_REQUIRED:"Use the same Google account used for the booking. You can switch accounts below.",RATE_DIFFERENCE_CONTACT_TEAM:"The replacement has a different rate. Contact our team to arrange this without sending another payment.",SLOT_UNAVAILABLE:"That selection is unavailable. Choose another date or time.",SLOT_TEMPORARILY_HELD:"Another customer temporarily holds that slot. Try another selection.",OPENPLAY_FULL_OR_HELD:"That Open Play session has insufficient spaces. Try another date.",INVALID_SELECTION:"Check the court, opening hours and required rental duration.",CHOOSE_DIFFERENT_SCHEDULE:"Choose a schedule different from your original booking."};
+ var messages={BOOKING_ACCOUNT_REQUIRED:"Use the same Google account used for the booking. You can switch accounts below.",RATE_DIFFERENCE_CONTACT_TEAM:"The replacement has a different rate. Contact our team to arrange this without sending another payment.",SLOT_UNAVAILABLE:"That selection is unavailable. Choose another date or time.",SLOT_TEMPORARILY_HELD:"Another customer temporarily holds that slot. Try another selection.",OPENPLAY_FULL_OR_HELD:"That Open Play session has insufficient spaces. Try another date.",INVALID_SELECTION:"Check the court, opening hours and required rental duration (Thursdays are closed 6:00–8:00 PM).",CHOOSE_DIFFERENT_SCHEDULE:"Choose a schedule different from your original booking."};
  $("rescheduleStatus").textContent=messages[err.message]||"Could not complete request: "+(err.message||"Check your connection.");
 }
  function rpc(name,args){return sb.rpc(name,args).then(function(res){if(res.error)throw res.error;return res.data;});}
@@ -18,6 +18,15 @@
  if(!id||!/^[a-f0-9-]{36}$/.test(id)){failure(new Error("Invalid invitation link. Contact the venue."));return;}
  $("replacementDate").min=D.manilaDate();
  for(var h=0;h<24;h++){var opt=document.createElement("option");opt.value=h;opt.textContent=D.hourLabel(h);$("replacementStart").appendChild(opt);}
+ function syncStartHours(){
+   var thu=D.isThursday&&D.isThursday($("replacementDate").value);
+   Array.prototype.forEach.call($("replacementStart").options,function(o){
+     var hr=Number(o.value),closed=thu&&(hr===18||hr===19);
+     o.disabled=closed;o.textContent=D.hourLabel(hr)+(closed?" (Closed Thu)":"");
+   });
+   if($("replacementStart").selectedOptions&&$("replacementStart").selectedOptions[0]&&$("replacementStart").selectedOptions[0].disabled)$("replacementStart").value="20";
+ }
+ $("replacementDate").addEventListener("change",syncStartHours);
  D.getSupabase().then(function(client){if(!client)throw new Error("Live connection required.");sb=client;
    function login(){return sb.auth.signInWithOAuth({provider:"google",options:{redirectTo:location.origin+"/booking?reschedule="+encodeURIComponent(id),queryParams:{prompt:"select_account"}}}).then(function(res){if(res.error)throw res.error;}).catch(failure);}
    $("rescheduleSignIn").onclick=login;$("rescheduleSwitch").onclick=function(){sb.auth.signOut({scope:"local"}).then(function(res){if(res.error)throw res.error;return login();}).catch(failure);};
