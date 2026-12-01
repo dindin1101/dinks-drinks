@@ -26,7 +26,7 @@
     gcash_name: "Dinks & Drinks Pickleball Zone", // VERIFY exact GCash account name in Admin!
     courts: 2,
     court_open_hour: 5,                     // 5:00 AM — court rentals start
-    court_close_hour: 23,                   // Rental closes 11 PM; last whole-hour slot10–11 PM
+    court_close_hour: 24,                   // Last rental slot 11 PM–12 midnight
     open_hour: 18,                          // 6:00 PM — open play start
     close_hour: 23,                         // Open Play ends 11:00 PM
     courts_ready_from: "2026-12-08", courts_ready_count: 3,
@@ -34,7 +34,7 @@
     promo_start: "2026-12-01", promo_end: "2026-12-07",
     promo_court_rate: 150, promo_openplay_rate: 100,
     promo_courts: 2,
-    promo_open_hour: 16, promo_close_hour: 23,
+    promo_open_hour: 16, promo_close_hour: 24,
     court_rate: 250,                        // ₱ per court per hour
     openplay_rate: 150,                     // ₱ per person per session
     paddle_rate: 80,                       // ₱ per paddle

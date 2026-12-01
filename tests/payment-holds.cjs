@@ -26,6 +26,17 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
  const visible=(await db.query('select * from public.payment_hold_availability($1)',[date])).rows;
  assert.equal(visible.length,1);assert(!JSON.stringify(visible).includes(a));assert(!JSON.stringify(visible).includes(first.id));
  await assert.rejects(()=>reserve([{court:1,hour:23}],0,'court',23,24),e=>e.message.includes('BOOKING_INVALID'));
+ // New owner-approved extension is applied after the historical pending bundle.
+ const extension=fs.readFileSync('supabase/updates/20261103_rental_until_midnight.sql','utf8');
+ await db.exec(extension);await db.exec(extension);
+ for(const day of ['2026-12-01','2026-12-08']) {
+  const cfg=(await db.query('select public.booking_config_for_date($1) as c',[day])).rows[0].c;
+  assert.equal(Number(cfg.court_close_hour),24);assert.equal(Number(cfg.close_hour),23);
+ }
+ const late=await reserve([{court:1,hour:23}],0,'court',23,24);assert(late.id);
+ await db.query('select public.release_payment_hold($1)',[late.id]);
+ await assert.rejects(()=>reserve([{court:1,hour:24}],0,'court',24,25),e=>e.message.includes('BOOKING_INVALID'));
+
  // Authenticated clients cannot edit the private hold table.
  await db.exec('set role authenticated');await assert.rejects(()=>db.query('select * from public.booking_payment_holds'));await db.exec('reset role');
  let seq=0;
@@ -50,5 +61,5 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
  assert((await reserve([],24,'openplay',18,23)).id);
  await choose('');await assert.rejects(()=>reserve(),e=>e.message.includes('SIGN_IN_REQUIRED'));
  await db.exec('set role anon');await assert.rejects(()=>db.query('select * from public.payment_hold_availability($1)',[date]));
- await db.close();console.log('PASS: 3-minute deadline, competing owner, retry no extension, private rows, expiry/release, one booking per hold, booked conflicts, 11PM close and Open Play held capacity');
+ await db.close();console.log('PASS: 3-minute deadline, competing owner, retry no extension, private rows, expiry/release, one booking per hold, booked conflicts, midnight rental close, unchanged 11PM Open Play and held capacity');
 })().catch(e=>{console.error(e);process.exitCode=1;});

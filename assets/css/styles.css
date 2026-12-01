@@ -449,3 +449,5 @@ body.nav-open .admin-side{transform:none}
 
 /* Public policies and accessible payment preparation dialog. */
 .legal-page{max-width:860px;padding-top:36px;padding-bottom:48px;line-height:1.8}.legal-page h2{margin-top:28px}.booking-notice{max-width:520px;width:calc(100% - 32px);max-height:85vh;overflow:auto;border:0;border-radius:18px;padding:24px;background:#F7F5EE;color:#11263C;box-sizing:border-box}.booking-notice::backdrop{background:rgba(17,38,60,.7)}.booking-notice .btn{margin:8px 4px 0 0}.booking-notice p,.booking-notice li{line-height:1.6}
+
+.booking-progress ol{display:flex;flex-wrap:wrap;gap:12px 32px;padding:16px 16px 16px 36px;background:#F7F5EE;border-radius:12px;color:#1F3A57}.booking-progress li{padding-right:12px}.booking-faq{padding-bottom:32px}.booking-faq details{padding:14px 0;border-bottom:1px solid #ddd}.booking-faq summary{cursor:pointer;font-weight:500}.booking-faq p{line-height:1.7}
