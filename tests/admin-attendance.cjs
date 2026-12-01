@@ -1,0 +1,27 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
+(async()=>{
+ const db=new PGlite();
+ await db.exec(`create role anon;create role authenticated;create schema auth;
+ create function auth.uid() returns uuid language sql as $$select '11111111-1111-4111-8111-111111111111'::uuid$$;
+ create function public.is_dnd_admin() returns boolean language sql as $$select coalesce(current_setting('test.admin',true),'false')='true'$$;
+ create table public.bookings(id uuid primary key,date date,start_hour integer,status text);
+ insert into bookings values ('22222222-2222-4222-8222-222222222222',current_date-1,8,'confirmed'),('33333333-3333-4333-8333-333333333333',current_date+1,8,'confirmed'),('44444444-4444-4444-8444-444444444444',current_date,8,'cancelled');`);
+ const sql=fs.readFileSync('supabase/updates/20261103_booking_attendance.sql','utf8');await db.exec(sql);await db.exec(sql);
+ const mark=(id,s,r='Staff observation')=>db.query('select public.admin_mark_attendance($1,$2,$3)',[id,s,r]);
+ const old='22222222-2222-4222-8222-222222222222';
+ await assert.rejects(()=>mark(old,'checked_in'),/ADMIN_REQUIRED/);
+ await db.exec("set test.admin='true'");
+ await assert.rejects(()=>mark('44444444-4444-4444-8444-444444444444','checked_in'),/CONFIRMED_BOOKING_REQUIRED/);
+ await assert.rejects(()=>mark('33333333-3333-4333-8333-333333333333','no_show'),/BOOKING_NOT_STARTED/);
+ await assert.rejects(()=>mark(old,'checked_in','bad'),/INVALID_ATTENDANCE/);
+ await mark(old,'checked_in');await assert.rejects(()=>mark(old,'checked_in'),/ATTENDANCE_UNCHANGED/);
+ await mark(old,'not_checked','Correction: marked wrong booking');await mark(old,'no_show');
+ assert.equal((await db.query('select count(*)::int as n from public.booking_attendance_events')).rows[0].n,3);
+ assert.equal((await db.query('select status from public.bookings where id=$1',[old])).rows[0].status,'confirmed');
+ await db.exec('set role authenticated');await assert.rejects(()=>db.exec('delete from public.booking_attendance_events'),/permission denied/);
+ await db.exec('reset role');await db.exec("set test.admin='false';set role authenticated");assert.equal((await db.query('select * from public.booking_attendance_events')).rows.length,0);
+ await db.exec('reset role;set role anon');await assert.rejects(()=>db.query('select * from public.booking_attendance_events'),/permission denied/);
+ await db.close();
+ console.log('PASS: attendance admin-only, append-only, reason validation, no-show timing, no automatic slot release, RLS');
+})();

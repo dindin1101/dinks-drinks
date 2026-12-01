@@ -66,11 +66,18 @@
     </section>
     <section id="bookingQueuePanel" role="tabpanel" aria-labelledby="bookingQueueTab">
     <h1 class="panel-title">Booking Queue</h1>
+    <div class="queue-status-tabs" role="group" aria-label="Booking status">
+      <button type="button" class="btn btn-sm btn-dark" data-queue-status="pending" aria-pressed="true">Pending</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-queue-status="confirmed" aria-pressed="false">Confirmed</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-queue-status="cancelled" aria-pressed="false">Cancelled</button>
+      <button type="button" class="btn btn-sm btn-ghost" data-queue-status="" aria-pressed="false">All bookings</button>
+    </div>
+    <p id="queueStatusNotice" class="hint" aria-live="polite">Showing pending bookings. Confirmed and cancelled bookings move to their matching tabs.</p>
     <div class="filters">
       <input type="date" id="fDate" aria-label="Filter by date">
       <select id="fStatus" aria-label="Filter by status">
         <option value="">All statuses</option>
-        <option value="pending">⏳ Pending</option>
+        <option value="pending" selected>⏳ Pending</option>
         <option value="confirmed">✅ Confirmed</option>
         <option value="cancelled">❌ Cancelled</option>
       </select>
