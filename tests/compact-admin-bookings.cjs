@@ -1,0 +1,7 @@
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const source=fs.readFileSync('assets/js/admin-bookings.js','utf8'),css=fs.readFileSync('assets/css/styles.css','utf8');
+assert(source.includes('class="bk-row-overview"'));assert(source.includes('<details class="bk-manage"><summary>Manage / view details</summary>'));
+for(const label of ['Mark checked in','Mark no-show','Correct attendance','View receipt','Venue reschedule / history','✅ Confirm','❌ Reject'])assert(source.includes(label));
+assert(source.includes('D.esc(D.properName(b.public_nickname || b.customer_name))'));assert(css.includes('.bk-manage:not([open])'));assert(css.includes('@media(max-width:600px)'));
+const water=fs.readFileSync('assets/js/admin-reschedules.js','utf8');assert(water.includes('Water status unavailable'));assert(water.includes('1 bottle per booking'));assert(water.includes('Mark water given'));assert(water.includes('Correct water record'));assert(water.includes('admin_mark_reschedule_water'));
+console.log('PASS: compact details structure, escaped overview, retained actions, mobile styles and explicit water claim controls');

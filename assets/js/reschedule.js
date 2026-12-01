@@ -10,6 +10,7 @@
  function load(){return rpc("my_reschedule",{p_id:id}).then(function(r){
    $("rescheduleStatus").textContent="Account verified.";$("rescheduleDetails").hidden=false;
    $("rescheduleReference").textContent=r.ref;$("rescheduleReason").textContent="Venue reason: "+r.reason;$("rescheduleOriginal").textContent="Original schedule: "+schedule(r.original);$("rescheduleState").textContent="Request status: "+r.state;
+   $("rescheduleWater").textContent=r.water_offer?(r.water_given?"Complimentary water: claimed (1 bottle for this booking).":"As a small gesture of apology, one complimentary bottle of water is available for this booking when you attend your approved replacement session. Show your booking reference to our staff."):"";
    $("rescheduleForm").hidden=r.state!=="invited"||r.current_status!=="confirmed";
    $("replacementCourtField").hidden=r.type!=="court";$("replacementStartField").hidden=r.type!=="court";
    $("replacementResult").textContent=r.state==="approved"?"Replacement approved: "+schedule(r.proposal):r.proposal?"Requested: "+schedule(r.proposal)+". "+(r.state==='declined'?"Not approved. "+(r.decision_reason||""):"Pending team review; no replacement slot is reserved yet."):"";

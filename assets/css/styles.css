@@ -475,3 +475,13 @@ body.nav-open .admin-side{transform:none}
 .bk-actions details summary{cursor:pointer;min-height:44px}
 .reschedule-history{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;font-size:13px;max-height:260px;overflow:auto;padding:12px;background:#fff}
 #rescheduleContent .btn{margin-top:12px}#rescheduleForm label{line-height:1.6}#rescheduleForm input,#rescheduleForm select{font-size:16px;min-height:44px}#replacementConsent{min-height:0}
+/* Compact booking overview; private information and actions expand on demand. */
+.bk-card{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:start;padding:14px 16px}
+.bk-row-overview{display:grid;grid-template-columns:minmax(180px,1.2fr) minmax(100px,.8fr) minmax(210px,1.6fr) auto;gap:14px;align-items:center;min-width:0;font-size:13px}
+.bk-row-overview>*{min-width:0;overflow-wrap:anywhere}.bk-manage{display:contents}
+.bk-manage>summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--navy);text-decoration:underline;font-size:13px}
+.bk-manage>.bk-main,.bk-manage>.bk-actions{grid-column:1/-1}.bk-manage>.bk-main{line-height:1.7;padding-top:12px;border-top:1px solid #ddd}
+.bk-manage:not([open])>.bk-main,.bk-manage:not([open])>.bk-actions{display:none}
+@media(max-width:1100px){.bk-row-overview{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}}
+@media(max-width:600px){.bk-card{grid-template-columns:minmax(0,1fr);padding:14px}.bk-row-overview{grid-template-columns:minmax(0,1fr) auto}.bk-row-overview>:first-child,.bk-row-overview>:nth-child(3){grid-column:1/-1}.bk-manage>summary{justify-content:flex-start}.bk-manage>.bk-actions{display:flex;flex-direction:column;align-items:stretch}.bk-manage:not([open])>.bk-actions{display:none}.bk-actions .btn{min-height:44px;white-space:normal}}
+.water-claim-panel{margin-top:16px;padding:14px;border:1px solid #c9ddb0;border-radius:12px;background:#f1f7e5}.water-claim-panel details{margin-top:12px}.water-claim-panel p{overflow-wrap:anywhere}
