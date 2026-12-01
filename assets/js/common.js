@@ -41,6 +41,7 @@
     ball_rate: 50,                         // Purchase at counter; not included in booking total
     paddle_per: "booking",                  // "booking" = flat per paddle | "hour" = per paddle per hour
     openplay_capacity: 24,                  // total players per Open Play session (Courts 2 and 3)
+    thursday_blocked_hours: [18, 19],       // Venue closed every Thursday 6:00–8:00 PM
     openplay_sessions: [
       { id: "openplay", label: "Open Play", start_hour: 18, end_hour: 23 }
     ]
@@ -71,6 +72,11 @@
   function hourShort(h) {
     return hourLabel(h).replace(":00", "").replace(" ", "");
   }
+  function isThursday(dateStr) {
+    if (typeof dateStr !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+    var p = dateStr.split("-").map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay() === 4;
+  }
   function settingsForDate(settings, date) {
     var s = Object.assign({}, settings);
     s.promo_active = !!s.promo_enabled && date >= s.promo_start && date <= s.promo_end;
@@ -85,12 +91,29 @@
       s.courts = Number(s.courts_ready_count || 3);
       s.rental_courts_1_3 = true;
     }
+    var thuBlocked = Array.isArray(s.thursday_blocked_hours) ? s.thursday_blocked_hours.map(Number) : [18, 19];
+    s.thursday_active = isThursday(date) && thuBlocked.length > 0;
+    s.blocked_hours = s.thursday_active ? thuBlocked : [];
+    if (s.thursday_active) {
+      var nextOpen = Number(s.open_hour);
+      while (s.blocked_hours.indexOf(nextOpen) !== -1) nextOpen++;
+      s.open_hour = nextOpen;
+      s.openplay_sessions = (s.openplay_sessions || []).map(function (sess) {
+        var st = Number(sess.start_hour);
+        while (s.blocked_hours.indexOf(st) !== -1) st++;
+        return Object.assign({}, sess, { start_hour: st });
+      }).filter(function (sess) { return Number(sess.end_hour) > sess.start_hour; });
+    }
     return s;
+  }
+  function venueBlocked(s, hour) {
+    return Array.isArray(s && s.blocked_hours) && s.blocked_hours.indexOf(Number(hour)) !== -1;
   }
   function openPlayCourt(s, court) {
     return s.promo_active || s.rental_courts_1_3 ? court === 2 : court === 2 || court === 3;
   }
   function rentalBlocked(s, court, hour) {
+    if (venueBlocked(s, hour)) return true;
     if (!openPlayCourt(s, court)) return false;
     return s.promo_active || s.rental_courts_1_3 ? true : hour >= s.open_hour;
   }
@@ -211,8 +234,9 @@
     for (var c = 1; c <= settings.courts && made < 4; c++) {
       if (rnd() < 0.35) continue;
       var start = settings.court_open_hour + Math.floor(rnd() * (settings.court_close_hour - settings.court_open_hour - 1));
+      if (rentalBlocked(settings, c, start)) continue;
       var slots = [{ court: c, hour: start }];
-      if (rnd() > 0.5) slots.push({ court: c, hour: start + 1 });
+      if (rnd() > 0.5 && !rentalBlocked(settings, c, start + 1)) slots.push({ court: c, hour: start + 1 });
       list.push({
         id: "seed-" + dateStr + "-" + c,
         booking_ref: "DND-SAMPLE" + c,
@@ -369,7 +393,7 @@
   window.DND = {
     HAS_SUPABASE: HAS_SUPABASE,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    openPlayCourt: openPlayCourt, rentalBlocked: rentalBlocked, safeQrUrl: safeQrUrl, settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, manilaDate: manilaDate, parseISODate: parseISODate,
+    isThursday: isThursday, venueBlocked: venueBlocked, openPlayCourt: openPlayCourt, rentalBlocked: rentalBlocked, safeQrUrl: safeQrUrl, settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, manilaDate: manilaDate, parseISODate: parseISODate,
     hourLabel: hourLabel, hourShort: hourShort, friendlyDate: friendlyDate,
     uid: uid, makeRef: makeRef, esc: esc,
     getSupabase: getSupabase,

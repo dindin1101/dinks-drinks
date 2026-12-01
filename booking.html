@@ -98,6 +98,7 @@
               <span><i class="lg lg-booked"></i> Booked</span>
               <span><i class="lg lg-past"></i> Past</span>
               <span><i class="lg lg-openplay"></i> Open Play</span>
+              <span><i class="lg lg-closed"></i> Closed (Thu 6–8 PM)</span>
               <span id="comingSoonLegend"><i class="lg lg-past"></i> Coming soon</span>
               <span><i class="lg lg-held"></i> Temporarily held</span>
             </div>
@@ -108,6 +109,7 @@
           <!-- STEP 3B: open play -->
           <div class="panel" id="openPanel" hidden>
             <h3 class="panel-title"><span class="pstep">3</span> Pick a session &amp; players</h3>
+            <p id="openPlayHint" class="selected-rate-notice" role="status" hidden></p>
             <div id="sessionList" class="session-list"></div>
             <div class="field-row">
               <label for="paxInput">Number of players (pax)</label>
@@ -264,7 +266,7 @@
 
 <section class="wrap booking-faq" aria-labelledby="bookingFaqTitle"><h2 id="bookingFaqTitle">Booking questions</h2>
 <details><summary>When is my booking confirmed?</summary><p>Your booking is confirmed only after our team verifies your GCash payment and approves your reservation. Check your email for the decision. Keep your booking reference even if the email is delayed.</p></details>
-<details><summary>Is Open Play charged per hour?</summary><p>No. Open Play is charged per player, per session—not per hour. It is a shared session on Court 2 from 6–11 PM, not a private court rental. Regular fee: ₱150/player/session; Dec. 1–7, 2026 promo: ₱100/player/session. Equipment charges are separate.</p></details>
+<details><summary>Is Open Play charged per hour?</summary><p>No. Open Play is charged per player, per session—not per hour. It is a shared session on Court 2 from 6–11 PM (8–11 PM on Thursdays, as the venue is closed 6–8 PM every Thursday), not a private court rental. Regular fee: ₱150/player/session; Dec. 1–7, 2026 promo: ₱100/player/session. Equipment charges are separate.</p></details>
 <details><summary>What if I arrive late?</summary><p>Late arrival does not extend your reservation. Setup and pack-up are included in your booked time. Please vacate by your scheduled end time.</p></details>
 <details><summary>What is the cancellation policy?</summary><p>Customer cancellations are non-refundable, subject to applicable law. If the venue cancels, our team will coordinate a replacement schedule with you, subject to availability and your confirmation. Your statutory rights remain unaffected.</p></details>
 <details><summary>Who can I contact?</summary><p>Message our <a href="https://www.facebook.com/dinksNdrinks">official Facebook page</a> or call us <a href="tel:+639177082805">+63 917 708 2805</a>. If you already paid, include your booking reference and GCash reference—do not pay again.</p></details>

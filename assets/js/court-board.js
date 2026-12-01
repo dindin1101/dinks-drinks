@@ -35,7 +35,8 @@
       header.appendChild(element("span", "court-badge", status));
       card.appendChild(header);
       var isOpenPlay = D.openPlayCourt ? D.openPlayCourt(settings, court) : court === 2;
-      var allocation = element("p", "court-allocation", unavailable ? "Coming soon" : isOpenPlay ? "Open Play · " + D.hourShort(settings.open_hour == null ? 18 : settings.open_hour) + "–" + D.hourShort(settings.close_hour == null ? 23 : settings.close_hour) : "Court rental");
+      var closedNote = settings.thursday_active ? " · Closed 6–8PM" : "";
+      var allocation = element("p", "court-allocation", unavailable ? "Coming soon" : (isOpenPlay ? "Open Play · " + D.hourShort(settings.open_hour == null ? 18 : settings.open_hour) + "–" + D.hourShort(settings.close_hour == null ? 23 : settings.close_hour) : "Court rental") + closedNote);
       card.appendChild(allocation);
       var details = element(unavailable ? "div" : "details", "court-details" + (unavailable ? " court-unavailable" : ""));
       var summary = element(unavailable ? "div" : "summary", "court-summary");
