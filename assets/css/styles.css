@@ -489,3 +489,11 @@ body.nav-open .admin-side{transform:none}
 #bookingNotice[open]{position:fixed;inset:0;margin:auto;height:fit-content;max-height:85vh;z-index:10001}
 .booking-notice-backdrop{position:fixed;inset:0;background:rgba(17,38,60,.65);z-index:10000}
 #bookingNotice button{min-height:44px}#bookingNoticeMessage{line-height:1.7}
+/* Visible field headings on desktop and phones; amount is not a payment claim. */
+.bk-row-overview{grid-template-columns:minmax(170px,1.2fr) minmax(120px,1fr) minmax(105px,.8fr) minmax(150px,1.2fr) minmax(100px,.7fr);align-items:start}
+.bk-overview-field{display:flex;flex-direction:column;gap:5px;line-height:1.5}
+.bk-field-label{display:block;color:#526273;font-size:11px;font-weight:500;line-height:1.4}
+.bk-overview-field small{font-size:11px;color:#627183}
+.bk-manage>summary{display:block;padding-top:0;line-height:1.5}.bk-manage>summary .bk-field-label{margin-bottom:5px;text-decoration:none}
+@media(max-width:1200px){.bk-row-overview{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}}
+@media(max-width:600px){.bk-row-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bk-row-overview>:first-child{grid-column:1/-1}.bk-row-overview>:nth-child(3){grid-column:auto}.bk-field-label{font-size:12px}}
