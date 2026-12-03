@@ -41,7 +41,7 @@
     ball_rate: 50,                         // Purchase at counter; not included in booking total
     paddle_per: "booking",                  // "booking" = flat per paddle | "hour" = per paddle per hour
     openplay_capacity: 24,                  // total players per Open Play session (Courts 2 and 3)
-    thursday_blocked_hours: [18, 19],       // Venue closed every Thursday 6:00–8:00 PM
+    thursday_blocked_hours: [],             // Open every Thursday (all hours follow regular/promo schedule)
     openplay_sessions: [
       { id: "openplay", label: "Open Play", start_hour: 18, end_hour: 23 }
     ]
@@ -91,7 +91,7 @@
       s.courts = Number(s.courts_ready_count || 3);
       s.rental_courts_1_3 = true;
     }
-    var thuBlocked = Array.isArray(s.thursday_blocked_hours) ? s.thursday_blocked_hours.map(Number) : [18, 19];
+    var thuBlocked = Array.isArray(s.thursday_blocked_hours) ? s.thursday_blocked_hours.map(Number) : [];
     s.thursday_active = isThursday(date) && thuBlocked.length > 0;
     s.blocked_hours = s.thursday_active ? thuBlocked : [];
     if (s.thursday_active) {
