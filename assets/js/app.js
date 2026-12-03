@@ -66,8 +66,8 @@
     $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
     $("homeCourtAllocation").textContent = Number(s.courts) < 3 ? "Court 1 rental · Court 3 Coming soon" : "Courts 1 & 3 rental · Court 2 Open Play";
-    $("homeCourtHours").textContent = D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + " · Full-hour slots (Thu 6–8 PM closed)";
-    $("homeOpenHours").textContent = "Court 2 · " + D.hourLabel(base.open_hour) + "–" + D.hourLabel(base.close_hour) + " (Thu 8:00 PM–" + D.hourLabel(base.close_hour) + ")";
+    $("homeCourtHours").textContent = D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + " · Full-hour slots";
+    $("homeOpenHours").textContent = "Court 2 · " + D.hourLabel(s.open_hour) + "–" + D.hourLabel(s.close_hour);
     if ($("promoBanner")) {
       $("promoBanner").hidden = !show;
       if (show) $("promoBanner").querySelector(".wrap").textContent = "SPECIAL PROMO · " + period + " · Court " + D.peso(s.court_rate) + "/hour · Open Play " + D.peso(s.openplay_rate) + "/person · Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Paddle and ball charges are separate.";
@@ -97,6 +97,7 @@
     if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
     if ($("selectedRateNotice")) $("selectedRateNotice").textContent = (s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Rental 4 PM–12 midnight. Last full-hour rental: 11 PM–12 midnight. Two courts open: Court 1 rental, Court 2 Open Play " + openSpan + "; Court 3 unavailable." : "Regular rates apply to this booking date. Soft opening promo: December 1–7, 2026 only.") + thuNotice;
     if ($("comingSoonLegend")) $("comingSoonLegend").hidden = Number(s.courts) >= 3;
+    if ($("closedLegend")) $("closedLegend").hidden = !s.thursday_active;
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     if ($("chipOpenRate")) $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
     if ($("chipPaddleRate")) $("chipPaddleRate").textContent = D.peso(s.paddle_rate) + (s.paddle_per === "hour" ? "/hr" : "/booking");
@@ -105,7 +106,7 @@
     if ($("rateCourt")) $("rateCourt").textContent = D.peso(s.court_rate);
     if ($("rateOpen")) $("rateOpen").textContent = D.peso(s.openplay_rate);
     if ($("paddlePriceUnit")) $("paddlePriceUnit").textContent = s.paddle_per === "hour" ? " / paddle / hour" : " / paddle / booking";
-    if ($("courtHoursHint")) $("courtHoursHint").textContent = (s.promo_active ? "December 1–7: Court 1 rental 4 PM–12 midnight (full-hour slots); Court 2 Open Play " + openSpan + "; Court 3 unavailable. Last rental slot: 11 PM–12 midnight. Full-hour rentals only." : (s.rental_courts_1_3 ? "Courts 1 & 3 rental: " : "Court 1 rental: ") + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Court 2 Open Play " + openSpan + ". Full-hour rentals only.") + " Venue closed every Thursday 6:00–8:00 PM.";
+    if ($("courtHoursHint")) $("courtHoursHint").textContent = (s.promo_active ? "December 1–7: Court 1 rental 4 PM–12 midnight (full-hour slots); Court 2 Open Play " + openSpan + "; Court 3 unavailable. Last rental slot: 11 PM–12 midnight. Full-hour rentals only." : (s.rental_courts_1_3 ? "Courts 1 & 3 rental: " : "Court 1 rental: ") + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Court 2 Open Play " + openSpan + ". Full-hour rentals only.") + (s.thursday_active ? " Closed 6:00–8:00 PM on Thursdays." : "");
     if ($("courtRateNotice")) $("courtRateNotice").textContent = (s.promo_active ? "Special rate · Dec. 01–07, 2026: " + D.peso(s.court_rate) + "/court/hour. Court 1 rental · Court 2 Open Play · Court 3 coming soon." : "Rental rate for " + D.friendlyDate(state.date) + ": " + D.peso(s.court_rate) + "/court/hour." + (Number(s.courts) < 3 ? " Court 3 is coming soon." : " All 3 courts are ready. Courts 1 & 3 rental · Court 2 Open Play.")) + (s.thursday_active ? " Closed 6:00–8:00 PM on Thursdays." : "");
     if ($("openPlayHint")) {
       $("openPlayHint").hidden = !s.thursday_active;
