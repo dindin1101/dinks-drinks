@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Booking Override &amp; Court Blocks — Dinks &amp; Drinks</title>
+<title>Schedule &amp; Court Blocks (Booking Override) — Dinks &amp; Drinks</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="../assets/img/logo.png">
 <link rel="stylesheet" href="../assets/css/styles.css">
@@ -35,16 +35,16 @@
 
 <header class="admin-topbar">
   <button class="admin-burger" data-toggle-nav aria-label="Menu">☰</button>
-  <strong>Booking Override</strong>
+  <strong>Schedule &amp; Court Blocks (Booking Override)</strong>
   <button class="btn btn-dark btn-sm" id="refreshBlocksBtn">🔄 Refresh</button>
 </header>
 
 <main class="admin-main">
   <section id="overrideView" hidden>
-    <p class="hint">Block specific dates and hours across the entire venue or a single court (tournaments, private events, maintenance, or walk-in holds). Blocked slots immediately close for online booking, payment holds, and public Court View.</p>
+    <p class="hint">Block specific dates and hours across the entire venue or a single court (tournaments, private events, maintenance, or walk-in holds). The system automatically checks if a booking or block already exists on the selected schedule before applying.</p>
 
     <div class="panel">
-      <h1 class="panel-title">🚫 Block Date &amp; Time</h1>
+      <h1 class="panel-title">🚫 Schedule &amp; Court Blocks (Booking Override)</h1>
       <div class="settings-grid">
         <div class="field">
           <label for="blkStartDate">📅 Start date</label>
@@ -96,7 +96,6 @@
       </div>
 
       <p id="blkFormError" class="form-error" hidden></p>
-      <div id="blkOverlapNotice" class="policy-note" hidden></div>
 
       <div class="admin-save-bar">
         <button type="button" class="btn btn-lime btn-lg" id="saveBlockBtn">🚫 Apply Block Override</button>
@@ -119,6 +118,15 @@
     </div>
   </section>
 </main>
+
+<dialog id="overrideModal" class="booking-notice" aria-labelledby="overrideModalTitle" aria-describedby="overrideModalDesc">
+  <h2 id="overrideModalTitle"></h2>
+  <p id="overrideModalDesc"></p>
+  <div id="overrideModalDetails" style="margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid rgba(17,38,60,.12);font-size:.92rem;line-height:1.55" hidden></div>
+  <p id="overrideModalHint" class="hint" style="margin:0 0 14px" hidden></p>
+  <button type="button" id="overrideModalConfirm" class="btn btn-lime" hidden>Yes, Confirm</button>
+  <button type="button" id="overrideModalCancel" class="btn btn-ghost">Cancel</button>
+</dialog>
 
 <script src="../assets/js/config.js"></script>
 <script src="../assets/js/common.js"></script>

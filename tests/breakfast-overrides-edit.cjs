@@ -11,6 +11,13 @@ for (const page of ["dinteams/dashboard.html", "dinteams/overrides.html", "dinte
 }
 assert(fs.readFileSync("booking.html", "utf8").includes('id="breakfastPanel"'));
 assert(fs.readFileSync("index.html", "utf8").includes("With Breakfast"));
+const overridesHtml = fs.readFileSync("dinteams/overrides.html", "utf8");
+assert(overridesHtml.includes("Schedule &amp; Court Blocks (Booking Override)"));
+assert(overridesHtml.includes('id="overrideModal"'));
+const overridesJs = fs.readFileSync("assets/js/admin-overrides.js", "utf8");
+assert(overridesJs.includes("admin_check_booking_block_conflicts"));
+assert(overridesJs.includes("Are You Sure You Want to Block This Schedule?"));
+assert(overridesJs.includes("Cannot Block — Schedule Already Taken"));
 
 // 2. Frontend unit tests for Morning Breakfast (5-8 AM) & Override Blocks
 const shared = { window: { DND_CONFIG: {} }, console };
@@ -89,6 +96,7 @@ console.log("PASS: frontend 5-8 AM breakfast pricing, visibility, and override b
   await db.exec(fs.readFileSync("supabase/schema.sql", "utf8"));
   const migrationSql = fs.readFileSync("supabase/updates/20261201_breakfast_overrides_admin_edit.sql", "utf8");
   await db.exec(migrationSql);
+  await db.exec(fs.readFileSync("supabase/updates/20261201_override_conflict_check.sql", "utf8"));
 
   const admin1 = "11111111-1111-4111-8111-111111111111";
   const admin2 = "12121212-1212-4212-8212-121212121212";
@@ -142,11 +150,42 @@ console.log("PASS: frontend 5-8 AM breakfast pricing, visibility, and override b
   );
 
   await asUser(admin2); // Second admin can also create blocks
+  // Conflict check: d1 Court 1 5-6 AM already has a booking -> has_conflict = true & BOOKING_CONFLICT!
+  const conflictWithBooking = (await db.query(
+    "select public.admin_check_booking_block_conflicts($1,$1,5,7,'court_1') as c",
+    [d1]
+  )).rows[0].c;
+  assert.equal(conflictWithBooking.has_conflict, true);
+  assert.equal(conflictWithBooking.existing_bookings.length, 1);
+  assert.equal(conflictWithBooking.existing_bookings[0].booking_ref, "DND-BKF5AM");
+  await assert.rejects(
+    () => db.query("select public.admin_create_booking_block($1,$1,5,7,'court_1','Try override booked','Tournament')", [d1]),
+    /BOOKING_CONFLICT/
+  );
+  // Same morning time on Court 3 has NO booking -> has_conflict = false!
+  const clearCourt3 = (await db.query(
+    "select public.admin_check_booking_block_conflicts($1,$1,5,7,'court_3') as c",
+    [d1]
+  )).rows[0].c;
+  assert.equal(clearCourt3.has_conflict, false);
+
   const createRes = (await db.query(
     "select public.admin_create_booking_block($1,$1,10,12,'court_1','Company tournament','Tournament') as r",
     [d1]
   )).rows[0].r;
   assert.equal(createRes.created_count, 1);
+
+  // Duplicate / overlapping block on Court 1 (or 'all') at 11-13 is rejected with BLOCK_CONFLICT!
+  const conflictWithBlock = (await db.query(
+    "select public.admin_check_booking_block_conflicts($1,$1,11,13,'all') as c",
+    [d1]
+  )).rows[0].c;
+  assert.equal(conflictWithBlock.has_conflict, true);
+  assert.equal(conflictWithBlock.existing_blocks.length, 1);
+  await assert.rejects(
+    () => db.query("select public.admin_create_booking_block($1,$1,11,13,'all','Duplicate block','Private Event')", [d1]),
+    /BLOCK_CONFLICT/
+  );
 
   const pubBlocks = (await db.query("select * from public.active_booking_blocks($1)", [d1])).rows;
   assert.equal(pubBlocks.length, 1);
