@@ -27,10 +27,13 @@
     selected: {},                  // key "court-hour" -> true
     dayBookings: [],
     dayHolds: [],
+    dayBlocks: [],
     sessionId: null,
     pax: 2,
     rentPaddle: false,
     paddleQty: 1,
+    withBreakfast: false,
+    breakfastQty: 1,
     payment: "gcash",
     lastBookingText: "",
     attemptFingerprint: "",
@@ -97,7 +100,7 @@
     if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
     if ($("selectedRateNotice")) $("selectedRateNotice").textContent = (s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Rental 4 PM–12 midnight. Last full-hour rental: 11 PM–12 midnight. Two courts open: Court 1 rental, Court 2 Open Play " + openSpan + "; Court 3 unavailable. Effective Dec. 08, 2026: Court " + D.peso((state.baseSettings || s).court_rate) + "/hour (" + D.hourLabel((state.baseSettings || s).court_open_hour) + "–" + D.hourLabel((state.baseSettings || s).court_close_hour) + "); Open Play " + D.peso((state.baseSettings || s).openplay_rate) + "/person." : "Regular rates apply to this booking date (effective Dec. 08, 2026): Court " + D.peso(s.court_rate) + "/hour · Open " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + "; Open Play " + D.peso(s.openplay_rate) + "/person.") + thuNotice;
     if ($("comingSoonLegend")) $("comingSoonLegend").hidden = Number(s.courts) >= 3;
-    if ($("closedLegend")) $("closedLegend").hidden = !s.thursday_active;
+    if ($("closedLegend")) $("closedLegend").hidden = !s.thursday_active && !(state.dayBlocks && state.dayBlocks.length);
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     if ($("chipOpenRate")) $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
     if ($("chipPaddleRate")) $("chipPaddleRate").textContent = D.peso(s.paddle_rate) + (s.paddle_per === "hour" ? "/hr" : "/booking");
@@ -116,6 +119,11 @@
     if ($("bookingBallRate")) $("bookingBallRate").textContent = D.peso(s.ball_rate);
     if ($("ratePaddle")) $("ratePaddle").textContent = D.peso(s.paddle_rate);
     if ($("paddleBenefitHint")) $("paddleBenefitHint").textContent = D.peso(s.paddle_rate) + " per paddle" + (s.paddle_per === "hour" ? " / hour" : "") + " — includes a free practice ball.";
+    var bRate = Number(s.breakfast_rate == null ? 150 : s.breakfast_rate);
+    if ($("homeBreakfastRate")) $("homeBreakfastRate").textContent = "+" + D.peso(bRate);
+    if ($("breakfastBenefitHint")) $("breakfastBenefitHint").textContent = "Available for 5:00–8:00 AM court rentals — +" + D.peso(bRate) + " per breakfast order.";
+    if ($("breakfastYes")) $("breakfastYes").textContent = "✅ Yes, with breakfast (+" + D.peso(bRate) + "/order)";
+    if ($("breakfastRateHint")) $("breakfastRateHint").textContent = "(" + D.peso(bRate) + " per order)";
     if ($("typeCourtSub")) $("typeCourtSub").textContent = D.peso(s.court_rate) + " per court / hour";
     if ($("typeOpenSub")) $("typeOpenSub").textContent = D.peso(s.openplay_rate) + " per person / session";
     if ($("paddleRateHint")) $("paddleRateHint").textContent = "(" + D.peso(s.paddle_rate) + " each · with free practice ball" +
@@ -209,9 +217,19 @@
 
   function refreshAvailability() {
     $("slotGrid").innerHTML = '<p class="hint">⏳ Loading availability…</p>';
-    return Promise.all([D.fetchAvailability(state.date, state.settings), window.DND_HOLDS ? window.DND_HOLDS.availability(state.date) : Promise.resolve([])]).then(function (result) {
+    return Promise.all([
+      D.fetchAvailability(state.date, state.settings),
+      window.DND_HOLDS ? window.DND_HOLDS.availability(state.date) : Promise.resolve([]),
+      D.fetchBlocks ? D.fetchBlocks(state.date) : Promise.resolve([])
+    ]).then(function (result) {
       state.dayBookings = result[0] || [];
       state.dayHolds = result[1] || [];
+      state.dayBlocks = result[2] || [];
+      if ($("closedLegend")) $("closedLegend").hidden = !state.settings.thursday_active && !state.dayBlocks.length;
+      Object.keys(state.selected).forEach(function (k) {
+        var p = k.split("-");
+        if (D.slotBlockLabel && D.slotBlockLabel(state.dayBlocks, "court", Number(p[0]), Number(p[1]))) delete state.selected[k];
+      });
       renderSlotGrid();
       renderSessions();
       renderSummary();
@@ -241,7 +259,9 @@
       for (var cc = 1; cc <= displayCourts; cc++) {
         var key = cc + "-" + h;
         var cls = "slot-btn", label = D.peso(s.court_rate), dis = "";
+        var overrideLabel = D.slotBlockLabel && D.slotBlockLabel(state.dayBlocks, "court", cc, h);
         if (cc > s.courts) { cls += " is-coming-soon"; label = "Coming soon"; dis = " disabled"; }
+        else if (overrideLabel) { cls += " is-closed"; label = D.esc(overrideLabel); dis = " disabled"; }
         else if (D.venueBlocked && D.venueBlocked(s, h)) { cls += " is-closed"; label = "Closed"; dis = " disabled"; }
         else if (D.rentalBlocked(s, cc, h)) { cls += " is-openplay"; label = "Open Play court"; dis = " disabled"; }
         else if (booked[key]) { cls += " is-booked"; label = "Booked"; dis = " disabled"; }
@@ -276,7 +296,17 @@
     var s = state.settings;
     var box = $("sessionList");
     box.innerHTML = "";
-    s.openplay_sessions.forEach(function (sess) {
+    var sessions = D.adjustSessionsForBlocks ? D.adjustSessionsForBlocks(s.openplay_sessions, state.dayBlocks) : s.openplay_sessions;
+    if (!sessions.length) {
+      var closedCard = document.createElement("button");
+      closedCard.type = "button";
+      closedCard.className = "session-card is-full";
+      closedCard.disabled = true;
+      closedCard.innerHTML = '<span class="s-label">Open Play</span><span class="s-time">Unavailable on this date</span><span class="s-spots">🔴 Closed / Reserved</span>';
+      box.appendChild(closedCard);
+      return;
+    }
+    sessions.forEach(function (sess) {
       var taken = openPlayTaken(sess);
       var left = Math.max(0, s.openplay_capacity - taken);
       var past = state.date === D.isoDate(new Date()) && sess.end_hour <= new Date().getHours();
@@ -320,16 +350,31 @@
     return parts.join(" · ");
   }
   function currentSession() {
-    return state.settings.openplay_sessions.find(function (x) { return x.id === state.sessionId; }) || null;
+    var sessions = D.adjustSessionsForBlocks ? D.adjustSessionsForBlocks(state.settings.openplay_sessions, state.dayBlocks) : state.settings.openplay_sessions;
+    return sessions.find(function (x) { return x.id === state.sessionId; }) || null;
+  }
+  function morningEligible() {
+    return state.type === "court" && D.hasMorningSlot && D.hasMorningSlot(selectedSlotsArr());
+  }
+  function syncBreakfastPanel() {
+    var panel = $("breakfastPanel");
+    if (!panel) return;
+    panel.hidden = !morningEligible();
   }
   function computeTotals() {
     var s = state.settings;
-    var t = { court: 0, paddle: 0, total: 0, hours: 0, desc: "" };
+    var bRate = Number(s.breakfast_rate == null ? 150 : s.breakfast_rate);
+    var t = { court: 0, paddle: 0, breakfast: 0, withBreakfast: false, breakfastQty: 0, total: 0, hours: 0, desc: "" };
     if (state.type === "court") {
       var slots = selectedSlotsArr();
       t.hours = slots.length;
       t.court = slots.length * s.court_rate;
       t.desc = slots.length ? slotSummaryText(slots) : "No slot selected";
+      if (state.withBreakfast && D.hasMorningSlot && D.hasMorningSlot(slots)) {
+        t.withBreakfast = true;
+        t.breakfastQty = state.breakfastQty;
+        t.breakfast = state.breakfastQty * bRate;
+      }
     } else {
       var sess = currentSession();
       t.hours = sess ? (sess.end_hour - sess.start_hour) : 0;
@@ -339,7 +384,7 @@
     if (state.rentPaddle) {
       t.paddle = state.paddleQty * s.paddle_rate * (s.paddle_per === "hour" ? Math.max(1, t.hours) : 1);
     }
-    t.total = t.court + t.paddle;
+    t.total = t.court + t.paddle + t.breakfast;
     return t;
   }
 
@@ -347,8 +392,10 @@
     return '<div class="row"><dt>' + dt + "</dt><dd>" + dd + "</dd></div>";
   }
   function renderSummary() {
+    syncBreakfastPanel();
     if (window.DND_HOLDS) window.DND_HOLDS.checkSelection();
     var s = state.settings;
+    var bRate = Number(s.breakfast_rate == null ? 150 : s.breakfast_rate);
     var t = computeTotals();
     var html = "";
     html += row("Type", state.type === "court" ? "🏟️ Court Rental" : "👥 Open Play");
@@ -362,6 +409,10 @@
     }
     html += row("Rent paddle?", state.rentPaddle ? "Yes — " + state.paddleQty + " paddle(s) (with free practice ball)" : "No");
     if (state.rentPaddle) html += row("Paddle fee", D.peso(t.paddle));
+    if (morningEligible()) {
+      html += row("With breakfast?", t.withBreakfast ? "Yes — " + t.breakfastQty + " order(s)" : "No");
+      if (t.withBreakfast) html += row("Breakfast add-on", t.breakfastQty + " × " + D.peso(bRate) + " = " + D.peso(t.breakfast));
+    }
     html += row("Payment", state.payment === "gcash" ? "📱 GCash" : "🧾 Over the Counter");
     $("summaryBody").innerHTML = html;
     $("summaryTotal").textContent = D.peso(t.total);
@@ -384,6 +435,13 @@
     $("paddleYes").classList.toggle("is-active", yes);
     $("paddleNo").classList.toggle("is-active", !yes);
     $("paddleQtyRow").hidden = !yes;
+    renderSummary();
+  }
+  function setWithBreakfast(yes) {
+    state.withBreakfast = yes;
+    if ($("breakfastYes")) $("breakfastYes").classList.toggle("is-active", yes);
+    if ($("breakfastNo")) $("breakfastNo").classList.toggle("is-active", !yes);
+    if ($("breakfastQtyRow")) $("breakfastQtyRow").hidden = !yes;
     renderSummary();
   }
   function bindSteppers(inputId, minusId, plusId, get, set) {
@@ -519,8 +577,11 @@
         pax: state.type === "openplay" ? state.pax : (Number($("courtPax").value) || null),
         rent_paddle: state.rentPaddle,
         paddle_qty: state.rentPaddle ? state.paddleQty : 0,
+        with_breakfast: t.withBreakfast,
+        breakfast_qty: t.withBreakfast ? t.breakfastQty : 0,
         court_amount: t.court,
         paddle_amount: t.paddle,
+        breakfast_amount: t.breakfast,
         total_amount: t.total,
         payment_method: state.payment,
         gcash_ref: state.payment === "gcash" ? gcashRef : null,
@@ -582,6 +643,7 @@
     html += row("Date", D.friendlyDate(b.date));
     html += row("Schedule", D.esc(when));
     html += row("Rent paddle", b.rent_paddle ? "Yes — " + b.paddle_qty + " paddle(s) (" + D.peso(b.paddle_amount) + ")" : "No");
+    if (b.with_breakfast) html += row("With breakfast", "Yes — " + b.breakfast_qty + " order(s) (" + D.peso(b.breakfast_amount) + ")");
     html += row("Payment", b.payment_method === "gcash" ? "📱 GCash · Ref: " + D.esc(b.gcash_ref || "") : "🧾 Over the Counter");
     html += row("Total", D.peso(b.total_amount));
     html += row("Status", "⏳ Pending confirmation");
@@ -595,6 +657,7 @@
       "Date: " + D.friendlyDate(b.date) + "\n" +
       "Schedule: " + when + "\n" +
       "Rent paddle: " + (b.rent_paddle ? "Yes x" + b.paddle_qty : "No") + "\n" +
+      (b.with_breakfast ? "With breakfast: Yes x" + b.breakfast_qty + " (" + D.peso(b.breakfast_amount) + ")\n" : "") +
       "Total: " + D.peso(b.total_amount) + " via " + (b.payment_method === "gcash" ? "GCash (Ref: " + (b.gcash_ref || "") + ")" : "Over the Counter") + "\n" +
       "📍 " + (s.location || "");
     $("successView").scrollIntoView({ behavior: "smooth" });
@@ -627,10 +690,16 @@
       $("custMobile").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 11); });
       $("paddleYes").addEventListener("click", function () { setRentPaddle(true); });
       $("paddleNo").addEventListener("click", function () { setRentPaddle(false); });
+      if ($("breakfastYes")) $("breakfastYes").addEventListener("click", function () { setWithBreakfast(true); });
+      if ($("breakfastNo")) $("breakfastNo").addEventListener("click", function () { setWithBreakfast(false); });
       bindSteppers("paxInput", "paxMinus", "paxPlus",
         function () { return state.pax; }, function (v) { state.pax = v; });
       bindSteppers("paddleQty", "paddleMinus", "paddlePlus",
         function () { return state.paddleQty; }, function (v) { state.paddleQty = v; });
+      if ($("breakfastQty")) {
+        bindSteppers("breakfastQty", "breakfastMinus", "breakfastPlus",
+          function () { return state.breakfastQty; }, function (v) { state.breakfastQty = v; });
+      }
       $("courtPax").addEventListener("change", renderSummary);
       $("copyGcashBtn").addEventListener("click", function () {
         var num = state.settings.gcash_number.replace(/\s/g, "");
@@ -688,11 +757,13 @@
         var slots = state.type === "court" ? selectedSlotsArr() : [];
         var session = currentSession();
         if ((state.type === "court" && !slots.length) || (state.type === "openplay" && !session)) return null;
+        var tot = computeTotals();
         return { p_date: state.date, p_type: state.type, p_slots: slots,
           p_start: state.type === "court" ? Math.min.apply(null, slots.map(function (x) { return x.hour; })) : session.start_hour,
           p_end: state.type === "court" ? Math.max.apply(null, slots.map(function (x) { return x.hour; })) + 1 : session.end_hour,
           p_pax: state.type === "openplay" ? state.pax : 0,
-          total: computeTotals().total, paddle: state.rentPaddle ? state.paddleQty : 0 };
+          total: tot.total, paddle: state.rentPaddle ? state.paddleQty : 0,
+          breakfast: tot.withBreakfast ? tot.breakfastQty : 0 };
       }, refreshAvailability, function () {
         if (D.properName($("custName").value).length < 2 || $("publicNickname").value.trim().length < 2 || !/^09\d{9}$/.test($("custMobile").value)) {
           showError("Complete your name, public nickname and 11-digit mobile number starting with 09 before reserving and paying."); return false;
@@ -707,11 +778,14 @@
         state.pax = chosen.p_pax || 2;
         state.rentPaddle = chosen.paddle > 0;
         state.paddleQty = chosen.paddle || 1;
+        state.withBreakfast = (chosen.breakfast || 0) > 0;
+        state.breakfastQty = chosen.breakfast || 1;
         $("dateInput").value = state.date;
         $("selDateLabel").textContent = D.friendlyDate(state.date);
         $("paxInput").value = state.pax;
         $("paddleQty").value = state.paddleQty;
-        applySettingsTexts(); setType(state.type); setRentPaddle(state.rentPaddle);
+        if ($("breakfastQty")) $("breakfastQty").value = state.breakfastQty;
+        applySettingsTexts(); setType(state.type); setRentPaddle(state.rentPaddle); setWithBreakfast(state.withBreakfast);
         refreshAvailability();
       });
       setType(state.type);

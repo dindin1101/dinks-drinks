@@ -139,6 +139,24 @@
             </div>
           </div>
 
+          <!-- MORNING BREAKFAST ADD-ON (5:00–8:00 AM) -->
+          <div class="panel" id="breakfastPanel" hidden>
+            <h3 class="panel-title"><span class="pstep">🍳</span> Morning option (5:00–8:00 AM): With Breakfast?</h3>
+            <p class="hint" id="breakfastBenefitHint">Available for 5:00–8:00 AM court rentals — +₱150.00 per breakfast order.</p>
+            <div class="yn-toggle" role="radiogroup" aria-label="With breakfast">
+              <button type="button" class="yn-btn" id="breakfastYes">✅ Yes, with breakfast (+₱150/order)</button>
+              <button type="button" class="yn-btn is-active" id="breakfastNo">❌ No breakfast</button>
+            </div>
+            <div class="field-row" id="breakfastQtyRow" hidden>
+              <label for="breakfastQty">How many breakfast orders? <span class="hint-inline" id="breakfastRateHint">(₱150.00 per order)</span></label>
+              <div class="stepper">
+                <button type="button" class="step-btn" id="breakfastMinus" aria-label="Fewer breakfast orders">−</button>
+                <input type="number" id="breakfastQty" min="1" max="20" value="1">
+                <button type="button" class="step-btn" id="breakfastPlus" aria-label="More breakfast orders">+</button>
+              </div>
+            </div>
+          </div>
+
           <p class="hint">Tournament ball for sale at the counter: <span id="bookingBallRate">₱120.00</span> each (effective Dec. 08). Not included in the booking total.</p>
           <!-- STEP 5: details -->
           <div class="panel">

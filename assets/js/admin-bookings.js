@@ -3,7 +3,7 @@
   "use strict";
   var D = window.DND, ADMIN = window.ADMIN;
   var $ = function (id) { return document.getElementById(id); };
-  var allBookings = [], attendanceEvents = [], attendanceAvailable = false;
+  var allBookings = [], attendanceEvents = [], scheduleEdits = [], attendanceAvailable = false;
   function syncQueueTabs() {
     var selected = $("fStatus").value;
     document.querySelectorAll("[data-queue-status]").forEach(function (button) {
@@ -111,6 +111,7 @@
           (b.booking_type === "court" ? "🏟️ " : "👥 ") + D.esc(slotText(b)) + "<br>" +
           "📅 " + D.friendlyDate(b.date) + "<br>" +
           "🏓 Paddles: " + (b.rent_paddle ? "Yes ×" + b.paddle_qty + " (" + D.peso(b.paddle_amount) + ")" : "No") + "<br>" +
+          (b.with_breakfast ? "🍳 Breakfast (5–8 AM): Yes ×" + b.breakfast_qty + " (" + D.peso(b.breakfast_amount) + ")<br>" : "") +
           payTxt + " · 💰 <strong>" + D.peso(b.total_amount) + "</strong>" +
           (b.payment_reported_at ? "<br>🕒 Payment time (customer-entered): " + D.esc(new Date(b.payment_reported_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" })) + " PHT · Verify against receipt" : "") +
           (b.cancellation_reason ? "<br>Reason: " + D.esc(b.cancellation_reason) : "") +
@@ -146,10 +147,27 @@
         });
         act.appendChild(history);
       }
+      var edits = scheduleEdits.filter(function (ed) { return ed.booking_id === b.id; });
+      if (edits.length) {
+        var edHist = document.createElement("details"), edHead = document.createElement("summary");
+        edHead.textContent = "Schedule edit history (" + edits.length + ")"; edHist.appendChild(edHead);
+        edits.forEach(function (ed) {
+          var entry = document.createElement("p");
+          var prev = ed.previous_schedule || {}, nxt = ed.new_schedule || {};
+          entry.textContent = new Date(ed.edited_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" }) + " PHT · " +
+            (ed.edited_email || ed.edited_by) + " · " + (prev.date || "") + " (" + D.hourShort(Number(prev.start_hour || 0)) + "–" + D.hourShort(Number(prev.end_hour || 0)) + ") → " +
+            (nxt.date || "") + " (" + D.hourShort(Number(nxt.start_hour || 0)) + "–" + D.hourShort(Number(nxt.end_hour || 0)) + ") · " + ed.reason;
+          edHist.appendChild(entry);
+        });
+        act.appendChild(edHist);
+      }
       if (b.status === "cancelled") {
         var cancelledNote = document.createElement("p"); cancelledNote.className = "hint";
         cancelledNote.textContent = "Cancelled booking—original record retained. Do not reconfirm without checking availability.";
         act.appendChild(cancelledNote);
+      }
+      if (b.status === "confirmed") {
+        addBtn("✏️ Edit schedule / time", "btn-lime", function () { openScheduleEditor(b); });
       }
       if ((b.status === "confirmed" || b.status === "cancelled") && b.booker_id && window.DND_RESCHEDULES) addBtn("Reschedule due to unforeseen event / history", "btn-dark", function () { window.DND_RESCHEDULES.open(b); });
       if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { if (window.confirm("Confirm only after checking actual payment received in GCash, the amount and reference—not just the uploaded image. Continue?")) setStatus(b.id, "confirmed"); });
@@ -182,6 +200,201 @@
       box.appendChild(card);
     });
     renderStats();
+  }
+
+  function openScheduleEditor(booking) {
+    var existing = $("adminEditScheduleDialog");
+    if (existing) existing.remove();
+    var requiredHours = booking.booking_type === "court" ? Math.max(1, (booking.slots && booking.slots.length) || (Number(booking.end_hour) - Number(booking.start_hour))) : 0;
+    var today = D.manilaDate(new Date());
+    var chosenDate = booking.date >= today ? booking.date : today;
+    var selectedMap = {};
+    if (booking.booking_type === "court" && chosenDate === booking.date && Array.isArray(booking.slots)) {
+      booking.slots.forEach(function (sl) { selectedMap[sl.court + "-" + sl.hour] = true; });
+    }
+    var modal = document.createElement("dialog");
+    modal.id = "adminEditScheduleDialog";
+    modal.className = "booking-notice";
+    modal.style.maxWidth = "680px";
+    modal.style.width = "min(94vw, 680px)";
+    modal.setAttribute("aria-labelledby", "editSchedTitle");
+    modal.innerHTML =
+      '<h2 id="editSchedTitle">✏️ Edit confirmed booking schedule</h2>' +
+      '<p class="hint"><strong>' + D.esc(booking.booking_ref) + '</strong> · ' + D.esc(D.properName(booking.customer_name)) + '<br>' +
+      'Current: <strong>' + D.friendlyDate(booking.date) + ' · ' + D.esc(slotText(booking)) + '</strong> (' + D.peso(booking.total_amount) + ')</p>' +
+      (booking.booking_type === "court"
+        ? '<p class="hint">Select <strong>' + requiredHours + ' hour-slot' + (requiredHours > 1 ? 's' : '') + '</strong> on the target date so the verified paid duration stays matched.</p>'
+        : '<p class="hint">Move this Open Play booking (' + Number(booking.pax || 1) + ' pax) to another available Open Play date.</p>') +
+      '<div class="field"><label for="editSchedDate">Target play date</label><input type="date" id="editSchedDate"></div>' +
+      '<div id="editSchedPicker" style="max-height:300px;overflow:auto;margin:10px 0"></div>' +
+      '<p id="editSchedCounter" class="hint"></p>' +
+      '<div class="field"><label for="editSchedReason">Admin reason / note (required, 3–380 chars)</label>' +
+      '<input type="text" id="editSchedReason" maxlength="380" placeholder="e.g. Player requested later evening time"></div>' +
+      '<p id="editSchedError" class="form-error" hidden></p>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">' +
+      '<button type="button" id="editSchedSave" class="btn btn-lime">💾 Save new schedule</button>' +
+      '<button type="button" id="editSchedCancel" class="btn btn-ghost">Cancel</button></div>';
+    document.body.appendChild(modal);
+    var dateInp = $("editSchedDate"), picker = $("editSchedPicker"), counter = $("editSchedCounter"), errBox = $("editSchedError");
+    dateInp.min = today;
+    dateInp.value = chosenDate;
+    var baseSettings = D.DEFAULT_SETTINGS;
+    var activeOpenSession = null;
+
+    function renderEditorSlots() {
+      errBox.hidden = true;
+      picker.innerHTML = '<p class="hint">⏳ Loading date availability…</p>';
+      var d = dateInp.value;
+      var s = D.settingsForDate(baseSettings, d);
+      return Promise.all([
+        D.fetchAvailability(d, s),
+        D.fetchBlocks ? D.fetchBlocks(d) : Promise.resolve([])
+      ]).then(function (res) {
+        var dayRows = res[0] || [], blocks = res[1] || [];
+        if (booking.booking_type === "openplay") {
+          var sessions = D.adjustSessionsForBlocks ? D.adjustSessionsForBlocks(s.openplay_sessions, blocks) : s.openplay_sessions;
+          if (!sessions.length) {
+            activeOpenSession = null;
+            picker.innerHTML = '<p class="form-error">Open Play is closed / blocked on ' + D.friendlyDate(d) + '.</p>';
+            counter.textContent = "";
+            return;
+          }
+          var sess = sessions[0];
+          var taken = 0;
+          dayRows.forEach(function (r) {
+            if (r.booking_type === "openplay" && Number(r.start_hour) === Number(sess.start_hour)) taken += Number(r.pax || 0);
+          });
+          if (d === booking.date && Number(booking.start_hour) === Number(sess.start_hour)) taken = Math.max(0, taken - Number(booking.pax || 0));
+          var left = Math.max(0, Number(s.openplay_capacity) - taken);
+          activeOpenSession = left >= Number(booking.pax || 1) ? sess : null;
+          picker.innerHTML = '<div class="panel" style="padding:12px"><strong>Open Play · ' + D.hourLabel(sess.start_hour) + ' – ' + D.hourLabel(sess.end_hour) + '</strong><br>' +
+            '<span class="hint">' + left + ' slot(s) available · Moving ' + Number(booking.pax || 1) + ' pax</span></div>';
+          counter.textContent = activeOpenSession ? "✅ Capacity available on " + D.friendlyDate(d) + "." : "⚠️ Not enough Open Play capacity on this date.";
+          return;
+        }
+
+        var bookedSet = {};
+        var ownSet = {};
+        if (d === booking.date && Array.isArray(booking.slots)) {
+          booking.slots.forEach(function (sl) { ownSet[sl.court + "-" + sl.hour] = true; });
+        }
+        dayRows.forEach(function (r) {
+          if (r.booking_type !== "court") return;
+          (r.slots || []).forEach(function (sl) {
+            var k = sl.court + "-" + sl.hour;
+            if (!ownSet[k]) bookedSet[k] = true;
+          });
+        });
+
+        var displayCourts = Math.max(3, Number(s.courts));
+        var grid = document.createElement("div");
+        grid.className = "slot-grid";
+        grid.style.gridTemplateColumns = "82px repeat(" + displayCourts + ", minmax(0, 1fr))";
+        var html = "<div></div>";
+        for (var c = 1; c <= displayCourts; c++) html += '<div class="slot-head">Court ' + c + (c > s.courts ? "<small>Unavailable</small>" : "") + "</div>";
+        for (var h = s.court_open_hour; h + 1 <= s.court_close_hour; h++) {
+          html += '<div class="slot-time">' + D.hourShort(h) + "–" + D.hourShort(h + 1) + "</div>";
+          for (var cc = 1; cc <= displayCourts; cc++) {
+            var key = cc + "-" + h;
+            var blk = D.slotBlockLabel && D.slotBlockLabel(blocks, "court", cc, h);
+            var cls = "slot-btn", label = "Open", dis = "";
+            if (cc > s.courts) { cls += " is-coming-soon"; label = "Unavailable"; dis = " disabled"; }
+            else if (blk) { cls += " is-closed"; label = D.esc(blk); dis = " disabled"; }
+            else if (D.rentalBlocked(s, cc, h)) { cls += " is-openplay"; label = "Open Play"; dis = " disabled"; }
+            else if (bookedSet[key]) { cls += " is-booked"; label = "Booked"; dis = " disabled"; }
+            else if (selectedMap[key]) { cls += " is-selected"; label = "✓ Selected"; }
+            else if (ownSet[key]) { label = "Current"; }
+            html += '<button type="button" class="' + cls + '" data-key="' + key + '"' + dis + ">" + label + "</button>";
+          }
+        }
+        grid.innerHTML = html;
+        picker.innerHTML = "";
+        picker.appendChild(grid);
+        function updateCount() {
+          var cnt = Object.keys(selectedMap).length;
+          counter.textContent = "Selected " + cnt + " of " + requiredHours + " required hour-slot(s).";
+        }
+        updateCount();
+        grid.querySelectorAll(".slot-btn:not(:disabled)").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var k = btn.dataset.key;
+            if (selectedMap[k]) {
+              delete selectedMap[k];
+            } else {
+              if (requiredHours === 1) selectedMap = {};
+              else if (Object.keys(selectedMap).length >= requiredHours) {
+                ADMIN.toast("Unselect a slot first (" + requiredHours + " hour-slots required).");
+                return;
+              }
+              selectedMap[k] = true;
+            }
+            renderEditorSlots();
+          });
+        });
+      }).catch(function (e) {
+        picker.textContent = "Could not load availability: " + (e.message || "Error");
+      });
+    }
+
+    dateInp.addEventListener("change", function () {
+      selectedMap = {};
+      if (booking.booking_type === "court" && dateInp.value === booking.date && Array.isArray(booking.slots)) {
+        booking.slots.forEach(function (sl) { selectedMap[sl.court + "-" + sl.hour] = true; });
+      }
+      renderEditorSlots();
+    });
+    $("editSchedCancel").addEventListener("click", function () { modal.close(); });
+    $("editSchedSave").addEventListener("click", function () {
+      errBox.hidden = true;
+      var targetDate = dateInp.value;
+      var reason = $("editSchedReason").value.trim();
+      if (reason.length < 3 || reason.length > 380) {
+        errBox.hidden = false; errBox.textContent = "Enter a reason / note (3–380 characters)."; return;
+      }
+      var slotsPayload = [], pStart = 0, pEnd = 0;
+      if (booking.booking_type === "court") {
+        slotsPayload = Object.keys(selectedMap).map(function (k) {
+          var p = k.split("-"); return { court: Number(p[0]), hour: Number(p[1]) };
+        }).sort(function (a, b) { return a.court - b.court || a.hour - b.hour; });
+        if (slotsPayload.length !== requiredHours) {
+          errBox.hidden = false; errBox.textContent = "Select exactly " + requiredHours + " hour-slot(s) before saving."; return;
+        }
+        pStart = Math.min.apply(null, slotsPayload.map(function (x) { return x.hour; }));
+        pEnd = Math.max.apply(null, slotsPayload.map(function (x) { return x.hour; })) + 1;
+      } else {
+        if (!activeOpenSession) {
+          errBox.hidden = false; errBox.textContent = "Open Play is unavailable or full on that date."; return;
+        }
+        pStart = activeOpenSession.start_hour;
+        pEnd = activeOpenSession.end_hour;
+      }
+      var saveBtn = $("editSchedSave");
+      saveBtn.disabled = true;
+      D.getSupabase().then(function (sb) {
+        if (!sb) throw new Error("Live Supabase connection required.");
+        return sb.rpc("admin_edit_booking_schedule", {
+          p_booking_id: booking.id,
+          p_date: targetDate,
+          p_slots: slotsPayload,
+          p_start: pStart,
+          p_end: pEnd,
+          p_reason: reason
+        });
+      }).then(function (res) {
+        if (res.error) throw res.error;
+        modal.close();
+        ADMIN.toast("✅ Schedule updated for " + booking.booking_ref + "!");
+        return load();
+      }).catch(function (err) {
+        saveBtn.disabled = false;
+        errBox.hidden = false;
+        errBox.textContent = "Could not update schedule: " + (err.message || "Check slot availability and blocks.");
+      });
+    });
+
+    if (typeof modal.showModal === "function") modal.showModal();
+    else modal.setAttribute("open", "");
+    D.loadSettings().then(function (st) { baseSettings = st; return renderEditorSlots(); });
   }
 
   function openRejection(booking) {
@@ -240,12 +453,17 @@
     return ready.then(function () { return D.adminListBookings(); }).then(function (list) {
       allBookings = list || [];
       return D.getSupabase().then(function (sb) {
-        if (!sb) { attendanceAvailable = false; return; }
-        return sb.from("booking_attendance_events").select("*").order("marked_at", { ascending: false }).limit(5000).then(function (res) {
+        if (!sb) { attendanceAvailable = false; scheduleEdits = []; return; }
+        return Promise.all([
+          sb.from("booking_attendance_events").select("*").order("marked_at", { ascending: false }).limit(5000),
+          sb.from("booking_schedule_edits").select("*").order("edited_at", { ascending: false }).limit(2000)
+        ]).then(function (results) {
+          var res = results[0];
           attendanceAvailable = !res.error;
           attendanceEvents = res.error ? [] : (res.data || []);
+          scheduleEdits = results[1] && !results[1].error ? (results[1].data || []) : [];
         });
-      }).catch(function () { attendanceAvailable = false; attendanceEvents = []; }).then(renderList);
+      }).catch(function () { attendanceAvailable = false; attendanceEvents = []; scheduleEdits = []; }).then(renderList);
     }).catch(function (err) {
       console.error(err);
       $("bkEmpty").hidden = true;

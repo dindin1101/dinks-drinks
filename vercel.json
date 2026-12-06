@@ -23,6 +23,10 @@
       "destination": "/dinteams/dashboard.html"
     },
     {
+      "source": "/dinteams/overrides",
+      "destination": "/dinteams/overrides.html"
+    },
+    {
       "source": "/dinteams/reports",
       "destination": "/dinteams/reports.html"
     },

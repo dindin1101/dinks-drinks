@@ -40,8 +40,8 @@
   /* ---------- aggregation ---------- */
   function aggregate(list) {
     var a = {
-      n: 0, revenue: 0, pendingAmt: 0, court: 0, open: 0, paddles: 0, hours: 0,
-      courtRev: 0, openRev: 0, paddleRev: 0,
+      n: 0, revenue: 0, pendingAmt: 0, court: 0, open: 0, paddles: 0, breakfasts: 0, hours: 0,
+      courtRev: 0, openRev: 0, paddleRev: 0, breakfastRev: 0,
       gcash: 0, gcashRev: 0, counter: 0, counterRev: 0,
       confirmed: 0, pending: 0, cancelled: 0, pax: 0, perCourt: {}
     };
@@ -58,8 +58,10 @@
         if (b.booking_type === "court") a.courtRev += Number(b.court_amount || 0);
         else a.openRev += Number(b.court_amount || 0);
         a.paddleRev += Number(b.paddle_amount || 0);
+        a.breakfastRev += Number(b.breakfast_amount || 0);
       }
       if (b.rent_paddle) a.paddles += Number(b.paddle_qty || 0);
+      if (b.with_breakfast) a.breakfasts += Number(b.breakfast_qty || 0);
       if (b.booking_type === "court") {
         a.hours += (b.slots && b.slots.length) ? b.slots.length : Math.max(0, Number(b.end_hour) - Number(b.start_hour));
         (b.slots || []).forEach(function (sl) {
@@ -105,11 +107,15 @@
     $("kpiHours").textContent = a.hours;
     $("kpiAvg").textContent = a.confirmed ? money(a.revenue / a.confirmed) : "₱0";
 
-    $("breakdown").innerHTML = breakdownRows([
+    var revItems = [
       { label: "🏟️ Court rentals", value: a.courtRev, display: money(a.courtRev), cls: "fill-court" },
       { label: "👥 Open play", value: a.openRev, display: money(a.openRev), cls: "fill-open" },
       { label: "🏓 Paddle rentals", value: a.paddleRev, display: money(a.paddleRev), cls: "fill-paddle" }
-    ], a.revenue);
+    ];
+    if (a.breakfastRev > 0 || a.breakfasts > 0) {
+      revItems.push({ label: "🍳 Morning breakfast (" + a.breakfasts + " orders)", value: a.breakfastRev, display: money(a.breakfastRev), cls: "fill-court" });
+    }
+    $("breakdown").innerHTML = breakdownRows(revItems, a.revenue);
 
     var payTotal = a.gcash + a.counter;
     $("payMix").innerHTML = breakdownRows([

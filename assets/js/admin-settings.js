@@ -57,6 +57,7 @@
     $("setCourtRate").value = s.court_rate;
     $("setOpenRate").value = s.openplay_rate;
     $("setPaddleRate").value = s.paddle_rate;
+    if ($("setBreakfastRate")) $("setBreakfastRate").value = s.breakfast_rate == null ? 150 : s.breakfast_rate;
     $("setBallRate").value = s.ball_rate == null ? 120 : s.ball_rate;
     $("setPaddlePer").value = s.paddle_per;
     $("setCourts").value = s.courts;
@@ -69,9 +70,10 @@
   }
 
   function save() {
-    var rates = [Number($("setCourtRate").value), Number($("setOpenRate").value), Number($("setPaddleRate").value), Number($("setBallRate").value)];
-    if (["setCourtRate", "setOpenRate", "setPaddleRate", "setBallRate"].some(function (id) { return $(id).value.trim() === ""; }) || rates.some(function (n) { return !isFinite(n) || n < 0 || n > 1000000 || n % 1 !== 0; }) || rates[0] <= 0 || rates[1] <= 0 || rates[3] <= 0) {
-      ADMIN.toast("Enter rates in whole pesos. Court and Open Play rates must be greater than zero; paddle rental may be zero."); return;
+    var bkfVal = $("setBreakfastRate") ? Number($("setBreakfastRate").value) : 150;
+    var rates = [Number($("setCourtRate").value), Number($("setOpenRate").value), Number($("setPaddleRate").value), Number($("setBallRate").value), bkfVal];
+    if (["setCourtRate", "setOpenRate", "setPaddleRate", "setBallRate"].some(function (id) { return $(id).value.trim() === ""; }) || ($("setBreakfastRate") && $("setBreakfastRate").value.trim() === "") || rates.some(function (n) { return !isFinite(n) || n < 0 || n > 1000000 || n % 1 !== 0; }) || rates[0] <= 0 || rates[1] <= 0 || rates[3] <= 0 || rates[4] <= 0) {
+      ADMIN.toast("Enter rates in whole pesos. Court, Open Play, Breakfast and Ball rates must be greater than zero; paddle rental may be zero."); return;
     }
     var texts = {};
     var invalidText = false;
@@ -104,6 +106,7 @@
       openplay_rate: rates[1],
       paddle_rate: rates[2],
       ball_rate: rates[3],
+      breakfast_rate: rates[4],
       openplay_sessions: [{ id: "openplay", label: "Open Play", start_hour: openH, end_hour: closeH }],
       paddle_per: $("setPaddlePer").value,
       courts: Number($("setCourts").value) || 3,

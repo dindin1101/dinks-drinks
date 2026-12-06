@@ -38,6 +38,7 @@
     court_rate: 200,                        // ₱ per court per hour (effective Dec. 08, 2026)
     openplay_rate: 150,                     // ₱ per person per session
     paddle_rate: 80,                        // ₱ per paddle (with free practice ball)
+    breakfast_rate: 150,                    // ₱ per order for 5:00–8:00 AM court bookings
     ball_rate: 120,                         // Tournament ball for sale at counter; not included in booking total
     paddle_per: "booking",                  // "booking" = flat per paddle | "hour" = per paddle per hour
     openplay_capacity: 24,                  // total players per Open Play session (Courts 2 and 3)
@@ -109,6 +110,38 @@
   function venueBlocked(s, hour) {
     return Array.isArray(s && s.blocked_hours) && s.blocked_hours.indexOf(Number(hour)) !== -1;
   }
+  function hasMorningSlot(slots) {
+    return Array.isArray(slots) && slots.some(function (sl) {
+      var h = Number(sl && sl.hour);
+      return h === 5 || h === 6 || h === 7;
+    });
+  }
+  function slotBlockLabel(blocks, type, court, hour) {
+    if (!Array.isArray(blocks) || !blocks.length) return null;
+    var h = Number(hour);
+    for (var i = 0; i < blocks.length; i++) {
+      var b = blocks[i];
+      if (!b || h < Number(b.start_hour) || h >= Number(b.end_hour)) continue;
+      if (type === "court" && (b.scope === "all" || b.scope === "court_" + court)) return b.label || "Closed / Reserved";
+      if (type === "openplay" && (b.scope === "all" || b.scope === "court_2" || b.scope === "openplay")) return b.label || "Closed / Reserved";
+    }
+    return null;
+  }
+  function adjustSessionsForBlocks(sessions, blocks) {
+    if (!Array.isArray(sessions)) return [];
+    if (!Array.isArray(blocks) || !blocks.length) return sessions;
+    var out = [];
+    sessions.forEach(function (sess) {
+      var hrs = [];
+      for (var h = Number(sess.start_hour); h < Math.ceil(Number(sess.end_hour)); h++) {
+        if (!slotBlockLabel(blocks, "openplay", 2, h)) hrs.push(h);
+      }
+      if (hrs.length > 0 && (hrs[hrs.length - 1] - hrs[0] + 1) === hrs.length) {
+        out.push(Object.assign({}, sess, { start_hour: hrs[0], end_hour: hrs[hrs.length - 1] + 1 }));
+      }
+    });
+    return out;
+  }
   function openPlayCourt(s, court) {
     return s.promo_active || s.rental_courts_1_3 ? court === 2 : court === 2 || court === 3;
   }
@@ -171,7 +204,7 @@
     }
   }
 
-  var SETTINGS_REV = 3;   // bump when the defaults change (clears saved demo settings once)
+  var SETTINGS_REV = 4;   // bump when the defaults change (clears saved demo settings once)
   function mergeSettings(out) {
     if (out.settings_rev !== SETTINGS_REV) {
       out = Object.assign({}, DEFAULT_SETTINGS);
@@ -288,6 +321,22 @@
     });
   }
 
+  function fetchBlocks(dateStr) {
+    return getSupabase().then(function (sb) {
+      if (!sb) {
+        try {
+          return JSON.parse(localStorage.getItem("dnd_demo_blocks_v1") || "[]").filter(function (b) {
+            return b.date === dateStr && b.active !== false;
+          });
+        } catch (e) { return []; }
+      }
+      return sb.rpc("active_booking_blocks", { p_date: dateStr }).then(function (res) {
+        if (res.error || !res.data) return [];
+        return res.data;
+      }).catch(function () { return []; });
+    });
+  }
+
   function createBooking(booking, protection) {
     var fileInput = document.getElementById("gcashProof");
     var file = fileInput && fileInput.files[0];
@@ -327,8 +376,11 @@
         pax: booking.pax,
         rent_paddle: booking.rent_paddle,
         paddle_qty: booking.paddle_qty,
+        with_breakfast: Boolean(booking.with_breakfast),
+        breakfast_qty: Number(booking.breakfast_qty || 0),
         court_amount: booking.court_amount,
         paddle_amount: booking.paddle_amount,
+        breakfast_amount: Number(booking.breakfast_amount || 0),
         total_amount: booking.total_amount,
         payment_method: booking.payment_method,
         gcash_ref: booking.gcash_ref,
@@ -393,12 +445,12 @@
   window.DND = {
     HAS_SUPABASE: HAS_SUPABASE,
     DEFAULT_SETTINGS: DEFAULT_SETTINGS,
-    isThursday: isThursday, venueBlocked: venueBlocked, openPlayCourt: openPlayCourt, rentalBlocked: rentalBlocked, safeQrUrl: safeQrUrl, settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, manilaDate: manilaDate, parseISODate: parseISODate,
+    isThursday: isThursday, venueBlocked: venueBlocked, hasMorningSlot: hasMorningSlot, slotBlockLabel: slotBlockLabel, adjustSessionsForBlocks: adjustSessionsForBlocks, openPlayCourt: openPlayCourt, rentalBlocked: rentalBlocked, safeQrUrl: safeQrUrl, settingsForDate: settingsForDate, properName: properName, peso: peso, pad: pad, isoDate: isoDate, manilaDate: manilaDate, parseISODate: parseISODate,
     hourLabel: hourLabel, hourShort: hourShort, friendlyDate: friendlyDate,
     uid: uid, makeRef: makeRef, esc: esc,
     getSupabase: getSupabase,
     loadSettings: loadSettings, saveSettings: saveSettings,
-    fetchAvailability: fetchAvailability, createBooking: createBooking,
+    fetchAvailability: fetchAvailability, fetchBlocks: fetchBlocks, createBooking: createBooking,
     adminListBookings: adminListBookings, adminUpdateStatus: adminUpdateStatus,
     getDemoBookings: getDemoBookings
   };
