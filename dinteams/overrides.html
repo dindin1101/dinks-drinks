@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Schedule &amp; Court Blocks (Booking Override) — Dinks &amp; Drinks</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../assets/img/logo.png">
+<link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body class="admin-body">
+
+<aside class="admin-side">
+  <a class="admin-brand" href="dashboard.html">
+    <img src="../assets/img/logo.png" alt="" width="42" height="42">
+    <span><strong>Dinks <em>&amp;</em> Drinks</strong><small>Pickleball Zone</small></span>
+  </a>
+  <nav class="admin-nav">
+    <a href="dashboard.html" data-nav="dashboard">📋 <span>Bookings</span></a>
+    <a href="overrides.html" data-nav="overrides">🚫 <span>Booking Override</span></a>
+    <a href="reports.html" data-nav="reports">📊 <span>Reports</span></a>
+    <a href="settings.html" data-nav="settings">⚙️ <span>Settings</span></a>
+    <a href="/">Home</a>
+    <a href="/booking">Booking page</a>
+    <a href="/courts">Public Court View</a>
+  </nav>
+  <div class="admin-side-foot">
+    <div class="admin-who">
+      <span class="admin-badge" id="adminMode">live</span>
+      <span id="adminUser" class="admin-email"></span>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-block" id="logoutBtn">Log out</button>
+  </div>
+</aside>
+
+<header class="admin-topbar">
+  <button class="admin-burger" data-toggle-nav aria-label="Menu">☰</button>
+  <strong>Schedule &amp; Court Blocks (Booking Override)</strong>
+  <button class="btn btn-dark btn-sm" id="refreshBlocksBtn">🔄 Refresh</button>
+</header>
+
+<main class="admin-main">
+  <section id="overrideView" hidden>
+    <p class="hint">Block specific dates and hours across the entire venue or a single court (tournaments, private events, maintenance, or walk-in holds). The system automatically checks if a booking or block already exists on the selected schedule before applying.</p>
+
+    <div class="panel">
+      <h1 class="panel-title">🚫 Schedule &amp; Court Blocks (Booking Override)</h1>
+      <div class="settings-grid">
+        <div class="field">
+          <label for="blkStartDate">📅 Start date</label>
+          <input type="date" id="blkStartDate">
+        </div>
+        <div class="field">
+          <label for="blkEndDate">📅 End date (same date for 1 day)</label>
+          <input type="date" id="blkEndDate">
+        </div>
+        <div class="field">
+          <label for="blkScope">🏟️ What to block</label>
+          <select id="blkScope">
+            <option value="all">All Courts &amp; Open Play (Entire Venue)</option>
+            <option value="court_1">Court 1 only</option>
+            <option value="court_2">Court 2 / Open Play</option>
+            <option value="court_3">Court 3 only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="blkPublicLabel">🏷️ Public status label (shown on Booking &amp; Court View)</label>
+          <select id="blkPublicLabel">
+            <option value="Closed / Reserved">Closed / Reserved</option>
+            <option value="Private Event">Private Event</option>
+            <option value="Tournament">Tournament</option>
+            <option value="Maintenance">Maintenance</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="blkStartHour">🕐 Start time</label>
+          <select id="blkStartHour"></select>
+        </div>
+        <div class="field">
+          <label for="blkEndHour">🕐 End time</label>
+          <select id="blkEndHour"></select>
+        </div>
+      </div>
+
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px">
+        <span class="hint" style="align-self:center">Quick presets:</span>
+        <button type="button" class="btn btn-ghost btn-sm" data-preset="5-24">Whole Day (5:00 AM–12:00 AM)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-preset="5-12">Morning (5:00 AM–12:00 PM)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-preset="12-18">Afternoon (12:00 PM–6:00 PM)</button>
+        <button type="button" class="btn btn-ghost btn-sm" data-preset="18-24">Evening (6:00 PM–12:00 AM)</button>
+      </div>
+
+      <div class="field">
+        <label for="blkReason">📝 Admin note / reason *</label>
+        <input type="text" id="blkReason" maxlength="200" placeholder="e.g. Barangay tournament, Private company booking, Net maintenance">
+      </div>
+
+      <p id="blkFormError" class="form-error" hidden></p>
+
+      <div class="admin-save-bar">
+        <button type="button" class="btn btn-lime btn-lg" id="saveBlockBtn">🚫 Apply Block Override</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2 class="panel-title">📋 Active &amp; Upcoming Blocks</h2>
+      <div class="filters">
+        <input type="date" id="filterBlockDate" aria-label="Filter blocks by date">
+        <button type="button" class="btn btn-dark btn-sm" id="clearBlockFilter">Show all upcoming</button>
+      </div>
+      <div id="activeBlocksList" class="bk-list"></div>
+      <p id="activeBlocksEmpty" class="hint center" hidden>No active date/time blocks right now. All regular court &amp; Open Play hours are open.</p>
+
+      <details id="removedBlocksPanel" style="margin-top:16px" hidden>
+        <summary class="hint">View unblocked / past block history</summary>
+        <div id="removedBlocksList" class="bk-list" style="margin-top:10px"></div>
+      </details>
+    </div>
+  </section>
+</main>
+
+<dialog id="overrideModal" class="booking-notice" aria-labelledby="overrideModalTitle" aria-describedby="overrideModalDesc">
+  <h2 id="overrideModalTitle"></h2>
+  <p id="overrideModalDesc"></p>
+  <div id="overrideModalDetails" style="margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid rgba(17,38,60,.12);font-size:.92rem;line-height:1.55" hidden></div>
+  <p id="overrideModalHint" class="hint" style="margin:0 0 14px" hidden></p>
+  <button type="button" id="overrideModalConfirm" class="btn btn-lime" hidden>Yes, Confirm</button>
+  <button type="button" id="overrideModalCancel" class="btn btn-ghost">Cancel</button>
+</dialog>
+
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/admin-common.js"></script>
+<script src="../assets/js/admin-overrides.js"></script>
+</body>
+</html>

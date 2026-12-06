@@ -31,9 +31,12 @@ Deno.serve(async (req: Request) => {
       if (!Number.isFinite(paid) || paid < Date.UTC(2000, 0, 1) || paid > Date.now() + 300000) return reply(400, "Invalid payment date/time");
     }
     // Explicit allowlist: never accept an incoming status, id or created_at timestamp.
-    const fields = ["booking_ref", "customer_email", "customer_name", "public_nickname", "mobile", "booking_type", "date", "court_number", "start_hour", "end_hour", "slots", "pax", "rent_paddle", "paddle_qty", "court_amount", "paddle_amount", "total_amount", "payment_method", "gcash_ref", "payment_reported_at", "notes"];
+    const fields = ["booking_ref", "customer_email", "customer_name", "public_nickname", "mobile", "booking_type", "date", "court_number", "start_hour", "end_hour", "slots", "pax", "rent_paddle", "paddle_qty", "with_breakfast", "breakfast_qty", "court_amount", "paddle_amount", "breakfast_amount", "total_amount", "payment_method", "gcash_ref", "payment_reported_at", "notes"];
     const row: Record<string, unknown> = { status: "pending" };
     for (const field of fields) row[field] = b[field];
+    row.with_breakfast = Boolean(b.with_breakfast);
+    row.breakfast_qty = Number(b.breakfast_qty || 0);
+    row.breakfast_amount = Number(b.breakfast_amount || 0);
     const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     // Verify Google identity server-side; never trust the form's email.
     const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];

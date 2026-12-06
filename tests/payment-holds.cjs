@@ -41,7 +41,7 @@ const {PGlite}=require(process.env.PGLITE_MODULE||'@electric-sql/pglite');
  await db.exec('set role authenticated');await assert.rejects(()=>db.query('select * from public.booking_payment_holds'));await db.exec('reset role');
  let seq=0;
  async function book(hold,uid=b,extra={}){
- const row={id:crypto.randomUUID(),created_at:new Date().toISOString(),booking_ref:'DND-HOLD'+(++seq),customer_name:'Test Customer',mobile:'09171234567',booking_type:'court',date,court_number:1,start_hour:16,end_hour:17,slots:[{court:1,hour:16}],pax:2,rent_paddle:false,paddle_qty:0,court_amount:250,paddle_amount:0,total_amount:250,payment_method:'counter',status:'pending',payment_hold_id:hold.id,booker_id:uid};
+ const row={id:crypto.randomUUID(),created_at:new Date().toISOString(),booking_ref:'DND-HOLD'+(++seq),customer_name:'Test Customer',mobile:'09171234567',booking_type:'court',date,court_number:1,start_hour:16,end_hour:17,slots:[{court:1,hour:16}],pax:2,rent_paddle:false,paddle_qty:0,court_amount:200,paddle_amount:0,total_amount:200,payment_method:'counter',status:'pending',payment_hold_id:hold.id,booker_id:uid};
  Object.assign(row,extra);
  return db.query('insert into public.bookings select (jsonb_populate_record(null::public.bookings,$1::jsonb)).* returning id',[JSON.stringify(row)]);
  }

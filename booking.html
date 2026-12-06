@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dinks &amp; Drinks Pickleball Zone — Court Booking | Naguilian, Isabela</title>
-<meta name="description" content="Book a pickleball court or join open play at Dinks & Drinks Pickleball Zone, Brgy. Magsaysay, Naguilian, Isabela. ₱250 per court per hour. Paddle rental ₱80. Open play until 11 PM. GCash payment.">
+<meta name="description" content="Book a pickleball court or join open play at Dinks & Drinks Pickleball Zone, Brgy. Magsaysay, Naguilian, Isabela. ₱200 per court per hour. Paddle rental ₱80 each with free practice ball. Tournament ball for sale ₱120. Open 5:00 AM–12:00 AM daily starting Dec. 08. Open play until 11 PM. GCash payment.">
 <link rel="icon" type="image/png" href="assets/img/logo.png">
 <link rel="stylesheet" href="assets/css/styles.css">
 </head>
@@ -65,7 +65,7 @@
               <button type="button" class="type-btn is-active" id="typeCourt" data-type="court">
                 <span class="t-ico">🏟️</span>
                 <span class="t-main">Rent a Court</span>
-                <span class="t-sub" id="typeCourtSub">₱250 per court / hour</span>
+                <span class="t-sub" id="typeCourtSub">₱200.00 per court / hour</span>
               </button>
               <button type="button" class="type-btn" id="typeOpen" data-type="openplay">
                 <span class="t-ico">👥</span>
@@ -98,7 +98,7 @@
               <span><i class="lg lg-booked"></i> Booked</span>
               <span><i class="lg lg-past"></i> Past</span>
               <span><i class="lg lg-openplay"></i> Open Play</span>
-              <span><i class="lg lg-closed"></i> Closed (Thu 6–8 PM)</span>
+              <span id="closedLegend" hidden><i class="lg lg-closed"></i> Closed</span>
               <span id="comingSoonLegend"><i class="lg lg-past"></i> Coming soon</span>
               <span><i class="lg lg-held"></i> Temporarily held</span>
             </div>
@@ -124,12 +124,13 @@
           <!-- STEP 4: paddles -->
           <div class="panel">
             <h3 class="panel-title"><span class="pstep">4</span> Rent paddle?</h3>
+            <p class="hint" id="paddleBenefitHint">₱80.00 per paddle — includes a free practice ball.</p>
             <div class="yn-toggle" role="radiogroup" aria-label="Rent paddle">
               <button type="button" class="yn-btn" id="paddleYes">✅ Yes, rent paddle(s)</button>
               <button type="button" class="yn-btn is-active" id="paddleNo">❌ No, I have my own</button>
             </div>
             <div class="field-row" id="paddleQtyRow" hidden>
-              <label for="paddleQty">How many paddles? <span class="hint-inline" id="paddleRateHint">(₱80.00 each)</span></label>
+              <label for="paddleQty">How many paddles? <span class="hint-inline" id="paddleRateHint">(₱80.00 each · with free practice ball)</span></label>
               <div class="stepper">
                 <button type="button" class="step-btn" id="paddleMinus" aria-label="Fewer paddles">−</button>
                 <input type="number" id="paddleQty" min="1" max="20" value="1">
@@ -138,7 +139,25 @@
             </div>
           </div>
 
-          <p class="hint">Buy a ball at the counter: <span id="bookingBallRate">₱50.00</span> each. Not included in the booking total.</p>
+          <!-- MORNING BREAKFAST ADD-ON (5:00–8:00 AM) -->
+          <div class="panel" id="breakfastPanel" hidden>
+            <h3 class="panel-title"><span class="pstep">🍳</span> Morning option (5:00–8:00 AM): With Breakfast?</h3>
+            <p class="hint" id="breakfastBenefitHint">Available for 5:00–8:00 AM court rentals — +₱150.00 per breakfast order.</p>
+            <div class="yn-toggle" role="radiogroup" aria-label="With breakfast">
+              <button type="button" class="yn-btn" id="breakfastYes">✅ Yes, with breakfast (+₱150/order)</button>
+              <button type="button" class="yn-btn is-active" id="breakfastNo">❌ No breakfast</button>
+            </div>
+            <div class="field-row" id="breakfastQtyRow" hidden>
+              <label for="breakfastQty">How many breakfast orders? <span class="hint-inline" id="breakfastRateHint">(₱150.00 per order)</span></label>
+              <div class="stepper">
+                <button type="button" class="step-btn" id="breakfastMinus" aria-label="Fewer breakfast orders">−</button>
+                <input type="number" id="breakfastQty" min="1" max="20" value="1">
+                <button type="button" class="step-btn" id="breakfastPlus" aria-label="More breakfast orders">+</button>
+              </div>
+            </div>
+          </div>
+
+          <p class="hint">Tournament ball for sale at the counter: <span id="bookingBallRate">₱120.00</span> each (effective Dec. 08). Not included in the booking total.</p>
           <!-- STEP 5: details -->
           <div class="panel">
             <h3 class="panel-title"><span class="pstep">5</span> Your details</h3>
@@ -266,7 +285,7 @@
 
 <section class="wrap booking-faq" aria-labelledby="bookingFaqTitle"><h2 id="bookingFaqTitle">Booking questions</h2>
 <details><summary>When is my booking confirmed?</summary><p>Your booking is confirmed only after our team verifies your GCash payment and approves your reservation. Check your email for the decision. Keep your booking reference even if the email is delayed.</p></details>
-<details><summary>Is Open Play charged per hour?</summary><p>No. Open Play is charged per player, per session—not per hour. It is a shared session on Court 2 from 6–11 PM (8–11 PM on Thursdays, as the venue is closed 6–8 PM every Thursday), not a private court rental. Regular fee: ₱150/player/session; Dec. 1–7, 2026 promo: ₱100/player/session. Equipment charges are separate.</p></details>
+<details><summary>Is Open Play charged per hour?</summary><p>No. Open Play is charged per player, per session—not per hour. It is a shared session on Court 2 from 6–11 PM, not a private court rental. Regular fee: ₱150/player/session; Dec. 1–7, 2026 promo: ₱100/player/session. Equipment charges are separate.</p></details>
 <details><summary>What if I arrive late?</summary><p>Late arrival does not extend your reservation. Setup and pack-up are included in your booked time. Please vacate by your scheduled end time.</p></details>
 <details><summary>What is the cancellation policy?</summary><p>Customer cancellations are non-refundable, subject to applicable law. If the venue cancels, our team will coordinate a replacement schedule with you, subject to availability and your confirmation. Your statutory rights remain unaffected.</p></details>
 <details><summary>Who can I contact?</summary><p>Message our <a href="https://www.facebook.com/dinksNdrinks">official Facebook page</a> or call us <a href="tel:+639177082805">+63 917 708 2805</a>. If you already paid, include your booking reference and GCash reference—do not pay again.</p></details>
