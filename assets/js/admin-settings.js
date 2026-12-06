@@ -57,7 +57,7 @@
     $("setCourtRate").value = s.court_rate;
     $("setOpenRate").value = s.openplay_rate;
     $("setPaddleRate").value = s.paddle_rate;
-    $("setBallRate").value = s.ball_rate == null ? 50 : s.ball_rate;
+    $("setBallRate").value = s.ball_rate == null ? 120 : s.ball_rate;
     $("setPaddlePer").value = s.paddle_per;
     $("setCourts").value = s.courts;
     $("setCapacity").value = s.openplay_capacity;

@@ -64,7 +64,7 @@ const thuRegHtml = renderGrid("2026-12-10");
 for (const c of [1, 3]) {
   for (const h of [18, 19]) {
     assert(!cell(thuRegHtml, c + "-" + h).includes(" disabled"));
-    assert(cell(thuRegHtml, c + "-" + h).includes("₱250.00"));
+    assert(cell(thuRegHtml, c + "-" + h).includes("₱200.00"));
   }
 }
 assert(!thuRegHtml.includes("Closed"));
@@ -137,7 +137,7 @@ console.log("PASS: frontend Thursday 6-8 PM court rentals and 6-11 PM Open Play 
   assert(courtHold.id);
   await db.query(
     `insert into public.bookings(id,booking_ref,customer_name,customer_email,mobile,booking_type,date,court_number,start_hour,end_hour,slots,pax,rent_paddle,paddle_qty,court_amount,paddle_amount,total_amount,payment_method,status,payment_hold_id,booker_id)
-     values(gen_random_uuid(),'DND-THUOPEN18','Player One','player@example.com','09171234567','court',$1,1,18,20,$2,4,false,0,500,0,500,'counter','pending',$3,$4)`,
+     values(gen_random_uuid(),'DND-THUOPEN18','Player One','player@example.com','09171234567','court',$1,1,18,20,$2,4,false,0,400,0,400,'counter','pending',$3,$4)`,
     [dates.thu, JSON.stringify([{ court: 1, hour: 18 }, { court: 1, hour: 19 }]), courtHold.id, customer]
   );
 
@@ -161,7 +161,7 @@ console.log("PASS: frontend Thursday 6-8 PM court rentals and 6-11 PM Open Play 
   const friBookingId = "55555555-5555-4555-8555-555555555555";
   await db.query(
     `insert into public.bookings(id,booking_ref,customer_name,customer_email,mobile,booking_type,date,court_number,start_hour,end_hour,slots,pax,rent_paddle,paddle_qty,court_amount,paddle_amount,total_amount,payment_method,status,payment_hold_id,booker_id)
-     values($1,'DND-FRICOURT','Player One','player@example.com','09171234567','court',$2,3,18,20,$3,4,false,0,500,0,500,'counter','pending',$4,$5)`,
+     values($1,'DND-FRICOURT','Player One','player@example.com','09171234567','court',$2,3,18,20,$3,4,false,0,400,0,400,'counter','pending',$4,$5)`,
     [friBookingId, dates.fri, JSON.stringify([{ court: 3, hour: 18 }, { court: 3, hour: 19 }]), friHold.id, customer]
   );
   await db.query("update public.bookings set status='confirmed' where id=$1", [friBookingId]);

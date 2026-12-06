@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dinks &amp; Drinks Pickleball Zone — Court Booking | Naguilian, Isabela</title>
-<meta name="description" content="Book a pickleball court or join open play at Dinks & Drinks Pickleball Zone, Brgy. Magsaysay, Naguilian, Isabela. ₱250 per court per hour. Paddle rental ₱80. Open play until 11 PM. GCash payment.">
+<meta name="description" content="Book a pickleball court or join open play at Dinks & Drinks Pickleball Zone, Brgy. Magsaysay, Naguilian, Isabela. ₱200 per court per hour. Paddle rental ₱80 each with free practice ball. Tournament ball for sale ₱120. Open 5:00 AM–12:00 AM daily starting Dec. 08. Open play until 11 PM. GCash payment.">
 <link rel="icon" type="image/png" href="assets/img/logo.png">
 <link rel="stylesheet" href="assets/css/styles.css">
 </head>
@@ -65,7 +65,7 @@
               <button type="button" class="type-btn is-active" id="typeCourt" data-type="court">
                 <span class="t-ico">🏟️</span>
                 <span class="t-main">Rent a Court</span>
-                <span class="t-sub" id="typeCourtSub">₱250 per court / hour</span>
+                <span class="t-sub" id="typeCourtSub">₱200.00 per court / hour</span>
               </button>
               <button type="button" class="type-btn" id="typeOpen" data-type="openplay">
                 <span class="t-ico">👥</span>
@@ -124,12 +124,13 @@
           <!-- STEP 4: paddles -->
           <div class="panel">
             <h3 class="panel-title"><span class="pstep">4</span> Rent paddle?</h3>
+            <p class="hint" id="paddleBenefitHint">₱80.00 per paddle — includes a free practice ball.</p>
             <div class="yn-toggle" role="radiogroup" aria-label="Rent paddle">
               <button type="button" class="yn-btn" id="paddleYes">✅ Yes, rent paddle(s)</button>
               <button type="button" class="yn-btn is-active" id="paddleNo">❌ No, I have my own</button>
             </div>
             <div class="field-row" id="paddleQtyRow" hidden>
-              <label for="paddleQty">How many paddles? <span class="hint-inline" id="paddleRateHint">(₱80.00 each)</span></label>
+              <label for="paddleQty">How many paddles? <span class="hint-inline" id="paddleRateHint">(₱80.00 each · with free practice ball)</span></label>
               <div class="stepper">
                 <button type="button" class="step-btn" id="paddleMinus" aria-label="Fewer paddles">−</button>
                 <input type="number" id="paddleQty" min="1" max="20" value="1">
@@ -138,7 +139,7 @@
             </div>
           </div>
 
-          <p class="hint">Buy a ball at the counter: <span id="bookingBallRate">₱50.00</span> each. Not included in the booking total.</p>
+          <p class="hint">Tournament ball for sale at the counter: <span id="bookingBallRate">₱120.00</span> each (effective Dec. 08). Not included in the booking total.</p>
           <!-- STEP 5: details -->
           <div class="panel">
             <h3 class="panel-title"><span class="pstep">5</span> Your details</h3>

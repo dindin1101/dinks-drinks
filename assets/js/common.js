@@ -35,10 +35,10 @@
     promo_court_rate: 150, promo_openplay_rate: 100,
     promo_courts: 2,
     promo_open_hour: 16, promo_close_hour: 24,
-    court_rate: 250,                        // ₱ per court per hour
+    court_rate: 200,                        // ₱ per court per hour (effective Dec. 08, 2026)
     openplay_rate: 150,                     // ₱ per person per session
-    paddle_rate: 80,                       // ₱ per paddle
-    ball_rate: 50,                         // Purchase at counter; not included in booking total
+    paddle_rate: 80,                        // ₱ per paddle (with free practice ball)
+    ball_rate: 120,                         // Tournament ball for sale at counter; not included in booking total
     paddle_per: "booking",                  // "booking" = flat per paddle | "hour" = per paddle per hour
     openplay_capacity: 24,                  // total players per Open Play session (Courts 2 and 3)
     thursday_blocked_hours: [],             // Open every Thursday (all hours follow regular/promo schedule)
@@ -171,7 +171,7 @@
     }
   }
 
-  var SETTINGS_REV = 2;   // bump when the defaults change (clears saved demo settings once)
+  var SETTINGS_REV = 3;   // bump when the defaults change (clears saved demo settings once)
   function mergeSettings(out) {
     if (out.settings_rev !== SETTINGS_REV) {
       out = Object.assign({}, DEFAULT_SETTINGS);

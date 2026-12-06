@@ -59,8 +59,8 @@
     $("homePromoNotice").hidden = !show;
     $("homePromoNotice").textContent = "Special promo · " + period + " · By play date. Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ".";
     ["homeCourtRegular", "homeOpenRegular"].forEach(function (id) { $(id).hidden = !show; });
-    $("homeCourtRegular").textContent = "Promo / hour · Regular: " + D.peso(base.court_rate) + "/hour outside promo dates.";
-    $("homeOpenRegular").textContent = "Promo / person · Regular: " + D.peso(base.openplay_rate) + "/person outside promo dates.";
+    $("homeCourtRegular").textContent = "Promo / hour · Effective Dec. 08: " + D.peso(base.court_rate) + "/hour (" + D.hourLabel(base.court_open_hour) + "–" + D.hourLabel(base.court_close_hour) + ").";
+    $("homeOpenRegular").textContent = "Promo / person · Effective Dec. 08: " + D.peso(base.openplay_rate) + "/person outside promo dates.";
     $("rateCourt").textContent = D.peso(s.court_rate);
     $("rateOpen").textContent = D.peso(s.openplay_rate);
     $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
@@ -95,7 +95,7 @@
     var openSpan = D.hourLabel(s.open_hour) + "–" + D.hourLabel(s.close_hour);
     var thuNotice = s.thursday_active ? " Thursday schedule: Venue closed 6:00–8:00 PM; Open Play is " + openSpan + "." : "";
     if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
-    if ($("selectedRateNotice")) $("selectedRateNotice").textContent = (s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Rental 4 PM–12 midnight. Last full-hour rental: 11 PM–12 midnight. Two courts open: Court 1 rental, Court 2 Open Play " + openSpan + "; Court 3 unavailable." : "Regular rates apply to this booking date. Soft opening promo: December 1–7, 2026 only.") + thuNotice;
+    if ($("selectedRateNotice")) $("selectedRateNotice").textContent = (s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Rental 4 PM–12 midnight. Last full-hour rental: 11 PM–12 midnight. Two courts open: Court 1 rental, Court 2 Open Play " + openSpan + "; Court 3 unavailable. Effective Dec. 08, 2026: Court " + D.peso((state.baseSettings || s).court_rate) + "/hour (" + D.hourLabel((state.baseSettings || s).court_open_hour) + "–" + D.hourLabel((state.baseSettings || s).court_close_hour) + "); Open Play " + D.peso((state.baseSettings || s).openplay_rate) + "/person." : "Regular rates apply to this booking date (effective Dec. 08, 2026): Court " + D.peso(s.court_rate) + "/hour · Open " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + "; Open Play " + D.peso(s.openplay_rate) + "/person.") + thuNotice;
     if ($("comingSoonLegend")) $("comingSoonLegend").hidden = Number(s.courts) >= 3;
     if ($("closedLegend")) $("closedLegend").hidden = !s.thursday_active;
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
@@ -115,9 +115,10 @@
     if ($("rateBall")) $("rateBall").textContent = D.peso(s.ball_rate);
     if ($("bookingBallRate")) $("bookingBallRate").textContent = D.peso(s.ball_rate);
     if ($("ratePaddle")) $("ratePaddle").textContent = D.peso(s.paddle_rate);
+    if ($("paddleBenefitHint")) $("paddleBenefitHint").textContent = D.peso(s.paddle_rate) + " per paddle" + (s.paddle_per === "hour" ? " / hour" : "") + " — includes a free practice ball.";
     if ($("typeCourtSub")) $("typeCourtSub").textContent = D.peso(s.court_rate) + " per court / hour";
     if ($("typeOpenSub")) $("typeOpenSub").textContent = D.peso(s.openplay_rate) + " per person / session";
-    if ($("paddleRateHint")) $("paddleRateHint").textContent = "(" + D.peso(s.paddle_rate) + " each" +
+    if ($("paddleRateHint")) $("paddleRateHint").textContent = "(" + D.peso(s.paddle_rate) + " each · with free practice ball" +
       (s.paddle_per === "hour" ? " / hour" : "") + ")";
     if ($("gcashNumber")) $("gcashNumber").textContent = s.gcash_number;
     if ($("gcashName")) $("gcashName").textContent = s.gcash_name;
@@ -359,7 +360,7 @@
       html += row("Session", D.esc(t.desc));
       html += row("Open play fee", state.pax + " pax × " + D.peso(s.openplay_rate) + " = " + D.peso(t.court));
     }
-    html += row("Rent paddle?", state.rentPaddle ? "Yes — " + state.paddleQty + " paddle(s)" : "No");
+    html += row("Rent paddle?", state.rentPaddle ? "Yes — " + state.paddleQty + " paddle(s) (with free practice ball)" : "No");
     if (state.rentPaddle) html += row("Paddle fee", D.peso(t.paddle));
     html += row("Payment", state.payment === "gcash" ? "📱 GCash" : "🧾 Over the Counter");
     $("summaryBody").innerHTML = html;

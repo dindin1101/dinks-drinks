@@ -122,7 +122,7 @@ const assert = require('node:assert/strict');
   const promo=(await db.query("select public.booking_config_for_date('2026-12-01') as c")).rows[0].c;
   assert.equal(promo.courts,2);assert.equal(promo.court_rate,150);assert.equal(promo.openplay_rate,100);assert.equal(promo.court_open_hour,16);assert.equal(promo.court_close_hour,23);
   assert.equal((await db.query("select public.booking_config_for_date('2026-12-07') as c")).rows[0].c.court_rate,150);
-  assert.equal((await db.query("select public.booking_config_for_date('2026-12-08') as c")).rows[0].c.court_rate,250);
+  assert.equal((await db.query("select public.booking_config_for_date('2026-12-08') as c")).rows[0].c.court_rate,200);
   assert.equal((await db.query("select public.booking_config_for_date('2026-11-30') as c")).rows[0].c.openplay_rate,150);
   await insert(booking({date:'2026-12-01',slots:[{court:1,hour:16}],court_amount:150,total_amount:150}));
   await insert(booking({date:'2026-12-07',slots:[{court:1,hour:22}],court_amount:150,total_amount:150}));
