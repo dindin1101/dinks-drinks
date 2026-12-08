@@ -28,23 +28,32 @@
     court_open_hour: 5,                     // 5:00 AM — court rentals start
     court_close_hour: 24,                   // Last rental slot 11 PM–12 midnight
     open_hour: 18,                          // 6:00 PM — open play start
-    close_hour: 23,                         // Open Play ends 11:00 PM
+    close_hour: 24,                         // Open Play ends 12:00 AM
+    openplay_min_players: 6,                // Minimum total players for Open Play session to proceed
     courts_ready_from: "2026-12-08", courts_ready_count: 3,
     promo_enabled: true,
     promo_start: "2026-12-01", promo_end: "2026-12-07",
     promo_court_rate: 150, promo_openplay_rate: 100,
     promo_courts: 2,
     promo_open_hour: 16, promo_close_hour: 24,
+    price_override_enabled: false,
+    price_override_start: "2026-12-08",
+    price_override_end: "",
+    price_override_court_rate: 200,
+    price_override_openplay_rate: 150,
+    price_override_paddle_rate: 80,
+    price_override_breakfast_rate: 150,
+    price_override_ball_rate: 120,
     court_rate: 200,                        // ₱ per court per hour (effective Dec. 08, 2026)
     openplay_rate: 150,                     // ₱ per person per session
     paddle_rate: 80,                        // ₱ per paddle (with free practice ball)
     breakfast_rate: 150,                    // ₱ per order for 5:00–8:00 AM court bookings
     ball_rate: 120,                         // Tournament ball for sale at counter; not included in booking total
     paddle_per: "booking",                  // "booking" = flat per paddle | "hour" = per paddle per hour
-    openplay_capacity: 24,                  // total players per Open Play session (Courts 2 and 3)
+    openplay_capacity: 24,                  // total players per Open Play session (Court 2)
     thursday_blocked_hours: [],             // Open every Thursday (all hours follow regular/promo schedule)
     openplay_sessions: [
-      { id: "openplay", label: "Open Play", start_hour: 18, end_hour: 23 }
+      { id: "openplay", label: "Open Play", start_hour: 18, end_hour: 24 }
     ]
   };
 
@@ -91,6 +100,19 @@
     if (s.courts_ready_from && date >= s.courts_ready_from) {
       s.courts = Number(s.courts_ready_count || 3);
       s.rental_courts_1_3 = true;
+    }
+    var poStart = typeof s.price_override_start === "string" ? s.price_override_start : "";
+    var poEnd = typeof s.price_override_end === "string" ? s.price_override_end : "";
+    s.price_override_active = !!s.price_override_enabled &&
+      /^\d{4}-\d{2}-\d{2}$/.test(poStart) &&
+      date >= poStart &&
+      (!poEnd || (/^\d{4}-\d{2}-\d{2}$/.test(poEnd) && date <= poEnd));
+    if (s.price_override_active) {
+      if (s.price_override_court_rate != null) s.court_rate = Number(s.price_override_court_rate);
+      if (s.price_override_openplay_rate != null) s.openplay_rate = Number(s.price_override_openplay_rate);
+      if (s.price_override_paddle_rate != null) s.paddle_rate = Number(s.price_override_paddle_rate);
+      if (s.price_override_breakfast_rate != null) s.breakfast_rate = Number(s.price_override_breakfast_rate);
+      if (s.price_override_ball_rate != null) s.ball_rate = Number(s.price_override_ball_rate);
     }
     var thuBlocked = Array.isArray(s.thursday_blocked_hours) ? s.thursday_blocked_hours.map(Number) : [];
     s.thursday_active = isThursday(date) && thuBlocked.length > 0;
@@ -148,7 +170,10 @@
   function rentalBlocked(s, court, hour) {
     if (venueBlocked(s, hour)) return true;
     if (!openPlayCourt(s, court)) return false;
-    return s.promo_active || s.rental_courts_1_3 ? true : hour >= s.open_hour;
+    if (s.promo_active) return true;
+    var openStart = Number(s.open_hour == null ? 18 : s.open_hour);
+    var openEnd = Number(s.close_hour == null ? 24 : s.close_hour);
+    return hour >= openStart && hour < openEnd;
   }
   function safeQrUrl(value) {
     return typeof value === "string" && (/^https:\/\//i.test(value) || /^\/assets\/[A-Za-z0-9_\/-]+\.(?:png|jpe?g|webp)$/i.test(value));
@@ -204,7 +229,7 @@
     }
   }
 
-  var SETTINGS_REV = 4;   // bump when the defaults change (clears saved demo settings once)
+  var SETTINGS_REV = 5;   // bump when the defaults change (clears saved demo settings once)
   function mergeSettings(out) {
     if (out.settings_rev !== SETTINGS_REV) {
       out = Object.assign({}, DEFAULT_SETTINGS);

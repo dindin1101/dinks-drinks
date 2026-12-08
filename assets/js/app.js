@@ -56,21 +56,28 @@
   function applyHomeRates() {
     if (!$("homePromoNotice")) return;
     var base = state.baseSettings || state.settings;
-    var show = !!base.promo_enabled && D.manilaDate(new Date()) <= base.promo_end;
-    var s = show ? D.settingsForDate(base, base.promo_start) : D.settingsForDate(base, D.manilaDate(new Date()));
+    var todayIso = D.manilaDate(new Date());
+    var show = !!base.promo_enabled && todayIso <= base.promo_end;
+    var s = show ? D.settingsForDate(base, base.promo_start) : D.settingsForDate(base, todayIso);
     var period = D.friendlyDate(base.promo_start) + " – " + D.friendlyDate(base.promo_end);
-    $("homePromoNotice").hidden = !show;
-    $("homePromoNotice").textContent = "Special promo · " + period + " · By play date. Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ".";
+    var upcomingOverride = !!base.price_override_enabled && typeof base.price_override_start === "string" && /^\d{4}-\d{2}-\d{2}$/.test(base.price_override_start) && todayIso < base.price_override_start;
+    var minP = Number(s.openplay_min_players == null ? 6 : s.openplay_min_players);
+    $("homePromoNotice").hidden = !show && !upcomingOverride;
+    $("homePromoNotice").textContent = show
+      ? "Special promo · " + period + " · By play date. Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + "." +
+        (upcomingOverride ? " Starting " + D.friendlyDate(base.price_override_start) + ": Court " + D.peso(base.price_override_court_rate) + "/hour · Open Play " + D.peso(base.price_override_openplay_rate) + "/person." : "")
+      : (upcomingOverride ? "Scheduled rate update starting " + D.friendlyDate(base.price_override_start) + ": Court " + D.peso(base.price_override_court_rate) + "/hour · Open Play " + D.peso(base.price_override_openplay_rate) + "/person." : "");
     ["homeCourtRegular", "homeOpenRegular"].forEach(function (id) { $(id).hidden = !show; });
     $("homeCourtRegular").textContent = "Promo / hour · Effective Dec. 08: " + D.peso(base.court_rate) + "/hour (" + D.hourLabel(base.court_open_hour) + "–" + D.hourLabel(base.court_close_hour) + ").";
-    $("homeOpenRegular").textContent = "Promo / person · Effective Dec. 08: " + D.peso(base.openplay_rate) + "/person outside promo dates.";
+    $("homeOpenRegular").textContent = "Promo / person · Effective Dec. 08: " + D.peso(base.openplay_rate) + "/person outside promo dates (min. " + minP + " players).";
     $("rateCourt").textContent = D.peso(s.court_rate);
     $("rateOpen").textContent = D.peso(s.openplay_rate);
     $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
     $("chipOpenRate").textContent = D.peso(s.openplay_rate) + "/pax";
-    $("homeCourtAllocation").textContent = Number(s.courts) < 3 ? "Court 1 rental · Court 3 Coming soon" : "Courts 1 & 3 rental · Court 2 Open Play";
+    $("homeCourtAllocation").textContent = Number(s.courts) < 3 ? "Court 1 rental · Court 3 Coming soon" : "Courts 1 & 3 all day · Court 2 rental " + D.hourShort(s.court_open_hour) + "–" + D.hourShort(s.open_hour);
     $("homeCourtHours").textContent = D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + " · Full-hour slots";
     $("homeOpenHours").textContent = "Court 2 · " + D.hourLabel(s.open_hour) + "–" + D.hourLabel(s.close_hour);
+    if ($("homeOpenMinLine")) $("homeOpenMinLine").textContent = "Minimum of " + minP + " players required for session to proceed";
     if ($("promoBanner")) {
       $("promoBanner").hidden = !show;
       if (show) $("promoBanner").querySelector(".wrap").textContent = "SPECIAL PROMO · " + period + " · Court " + D.peso(s.court_rate) + "/hour · Open Play " + D.peso(s.openplay_rate) + "/person · Venue " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Paddle and ball charges are separate.";
@@ -96,9 +103,13 @@
   function applySettingsTexts() {
     var s = state.settings;
     var openSpan = D.hourLabel(s.open_hour) + "–" + D.hourLabel(s.close_hour);
+    var minP = Number(s.openplay_min_players == null ? 6 : s.openplay_min_players);
     var thuNotice = s.thursday_active ? " Thursday schedule: Venue closed 6:00–8:00 PM; Open Play is " + openSpan + "." : "";
+    var poLabel = s.price_override_active
+      ? "Scheduled price override active for " + D.friendlyDate(state.date) + " (effective " + D.friendlyDate(s.price_override_start) + (s.price_override_end ? " – " + D.friendlyDate(s.price_override_end) : " onwards") + "): Court " + D.peso(s.court_rate) + "/hour · Open Play " + D.peso(s.openplay_rate) + "/person (min. " + minP + " players)."
+      : "Regular rates apply to this booking date (effective Dec. 08, 2026): Court " + D.peso(s.court_rate) + "/hour · Open " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + "; Open Play " + D.peso(s.openplay_rate) + "/person (" + openSpan + ", min. " + minP + " players).";
     if ($("promoBanner")) $("promoBanner").hidden = !s.promo_enabled || D.isoDate(new Date()) > s.promo_end;
-    if ($("selectedRateNotice")) $("selectedRateNotice").textContent = (s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Rental 4 PM–12 midnight. Last full-hour rental: 11 PM–12 midnight. Two courts open: Court 1 rental, Court 2 Open Play " + openSpan + "; Court 3 unavailable. Effective Dec. 08, 2026: Court " + D.peso((state.baseSettings || s).court_rate) + "/hour (" + D.hourLabel((state.baseSettings || s).court_open_hour) + "–" + D.hourLabel((state.baseSettings || s).court_close_hour) + "); Open Play " + D.peso((state.baseSettings || s).openplay_rate) + "/person." : "Regular rates apply to this booking date (effective Dec. 08, 2026): Court " + D.peso(s.court_rate) + "/hour · Open " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + "; Open Play " + D.peso(s.openplay_rate) + "/person.") + thuNotice;
+    if ($("selectedRateNotice")) $("selectedRateNotice").textContent = (s.promo_active ? "Soft opening promo applied for this booking date: court ₱150/hour; Open Play ₱100/person. Rental 4 PM–12 midnight. Last full-hour rental: 11 PM–12 midnight. Two courts open: Court 1 rental, Court 2 Open Play " + openSpan + "; Court 3 unavailable. Effective Dec. 08, 2026: Court " + D.peso((state.baseSettings || s).court_rate) + "/hour (" + D.hourLabel((state.baseSettings || s).court_open_hour) + "–" + D.hourLabel((state.baseSettings || s).court_close_hour) + "); Open Play " + D.peso((state.baseSettings || s).openplay_rate) + "/person." : poLabel) + thuNotice;
     if ($("comingSoonLegend")) $("comingSoonLegend").hidden = Number(s.courts) >= 3;
     if ($("closedLegend")) $("closedLegend").hidden = !s.thursday_active && !(state.dayBlocks && state.dayBlocks.length);
     if ($("chipCourtRate")) $("chipCourtRate").textContent = D.peso(s.court_rate) + "/hr";
@@ -109,8 +120,8 @@
     if ($("rateCourt")) $("rateCourt").textContent = D.peso(s.court_rate);
     if ($("rateOpen")) $("rateOpen").textContent = D.peso(s.openplay_rate);
     if ($("paddlePriceUnit")) $("paddlePriceUnit").textContent = s.paddle_per === "hour" ? " / paddle / hour" : " / paddle / booking";
-    if ($("courtHoursHint")) $("courtHoursHint").textContent = (s.promo_active ? "December 1–7: Court 1 rental 4 PM–12 midnight (full-hour slots); Court 2 Open Play " + openSpan + "; Court 3 unavailable. Last rental slot: 11 PM–12 midnight. Full-hour rentals only." : (s.rental_courts_1_3 ? "Courts 1 & 3 rental: " : "Court 1 rental: ") + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Court 2 Open Play " + openSpan + ". Full-hour rentals only.") + (s.thursday_active ? " Closed 6:00–8:00 PM on Thursdays." : "");
-    if ($("courtRateNotice")) $("courtRateNotice").textContent = (s.promo_active ? "Special rate · Dec. 01–07, 2026: " + D.peso(s.court_rate) + "/court/hour. Court 1 rental · Court 2 Open Play · Court 3 coming soon." : "Rental rate for " + D.friendlyDate(state.date) + ": " + D.peso(s.court_rate) + "/court/hour." + (Number(s.courts) < 3 ? " Court 3 is coming soon." : " All 3 courts are ready. Courts 1 & 3 rental · Court 2 Open Play.")) + (s.thursday_active ? " Closed 6:00–8:00 PM on Thursdays." : "");
+    if ($("courtHoursHint")) $("courtHoursHint").textContent = (s.promo_active ? "December 1–7: Court 1 rental 4 PM–12 midnight (full-hour slots); Court 2 Open Play " + openSpan + "; Court 3 unavailable. Last rental slot: 11 PM–12 midnight. Full-hour rentals only." : (s.rental_courts_1_3 ? "Courts 1 & 3 rental: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + " · Court 2 rental: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.open_hour) + " (Open Play " + openSpan + "). Full-hour rentals only." : "Court 1 rental: " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.court_close_hour) + ". Court 2 Open Play " + openSpan + ". Full-hour rentals only.")) + (s.thursday_active ? " Closed 6:00–8:00 PM on Thursdays." : "");
+    if ($("courtRateNotice")) $("courtRateNotice").textContent = (s.promo_active ? "Special rate · Dec. 01–07, 2026: " + D.peso(s.court_rate) + "/court/hour. Court 1 rental · Court 2 Open Play · Court 3 coming soon." : "Rental rate for " + D.friendlyDate(state.date) + ": " + D.peso(s.court_rate) + "/court/hour." + (Number(s.courts) < 3 ? " Court 3 is coming soon." : " Courts 1 & 3 rental all day · Court 2 rental " + D.hourLabel(s.court_open_hour) + "–" + D.hourLabel(s.open_hour) + ", Open Play " + openSpan + ".")) + (s.thursday_active ? " Closed 6:00–8:00 PM on Thursdays." : "");
     if ($("openPlayHint")) {
       $("openPlayHint").hidden = !s.thursday_active;
       $("openPlayHint").textContent = s.thursday_active ? "Thursday schedule: Venue is closed 6:00–8:00 PM. Open Play runs " + openSpan + "." : "";
@@ -125,7 +136,7 @@
     if ($("breakfastYes")) $("breakfastYes").textContent = "✅ Yes, with breakfast (+" + D.peso(bRate) + "/order)";
     if ($("breakfastRateHint")) $("breakfastRateHint").textContent = "(" + D.peso(bRate) + " per order)";
     if ($("typeCourtSub")) $("typeCourtSub").textContent = D.peso(s.court_rate) + " per court / hour";
-    if ($("typeOpenSub")) $("typeOpenSub").textContent = D.peso(s.openplay_rate) + " per person / session";
+    if ($("typeOpenSub")) $("typeOpenSub").textContent = D.peso(s.openplay_rate) + " / pax · min. " + minP + " players";
     if ($("paddleRateHint")) $("paddleRateHint").textContent = "(" + D.peso(s.paddle_rate) + " each · with free practice ball" +
       (s.paddle_per === "hour" ? " / hour" : "") + ")";
     if ($("gcashNumber")) $("gcashNumber").textContent = s.gcash_number;
@@ -304,26 +315,60 @@
       closedCard.disabled = true;
       closedCard.innerHTML = '<span class="s-label">Open Play</span><span class="s-time">Unavailable on this date</span><span class="s-spots">🔴 Closed / Reserved</span>';
       box.appendChild(closedCard);
+      syncOpenPlayMinNotice();
       return;
     }
+    var minP = Number(s.openplay_min_players == null ? 6 : s.openplay_min_players);
     sessions.forEach(function (sess) {
       var taken = openPlayTaken(sess);
       var left = Math.max(0, s.openplay_capacity - taken);
-      var past = state.date === D.isoDate(new Date()) && sess.end_hour <= new Date().getHours();
+      var past = state.date === D.isoDate(new Date()) && Number(sess.end_hour) < 24 && sess.end_hour <= new Date().getHours();
       var full = left <= 0 || past;
+      var spotsText = past
+        ? "⏱ Session ended"
+        : full
+        ? "🔴 Full (" + s.openplay_capacity + "/" + s.openplay_capacity + ")"
+        : taken >= minP
+        ? "🟢 " + taken + " joined — Open Play ON! (" + left + " slots left)"
+        : "🟡 " + taken + "/" + minP + " min players joined · " + left + " slots left";
       var b = document.createElement("button");
       b.type = "button";
       b.className = "session-card" + (state.sessionId === sess.id ? " is-active" : "") + (full ? " is-full" : "");
       b.innerHTML =
-        '<span class="s-label">' + D.esc(sess.label) + "</span>" +
+        '<span class="s-label">' + D.esc(sess.label) + " (Min. " + minP + " players)</span>" +
         '<span class="s-time">' + D.hourLabel(sess.start_hour) + " – " + D.hourLabel(sess.end_hour) + "</span>" +
-        '<span class="s-spots">' + (past ? "⏱ Session ended" : full ? "🔴 Full" : "🟢 " + left + " slots left") + "</span>";
+        '<span class="s-spots">' + spotsText + "</span>";
       if (!full) b.addEventListener("click", function () {
         state.sessionId = sess.id;
         renderSessions(); renderSummary();
       });
       box.appendChild(b);
     });
+    syncOpenPlayMinNotice();
+  }
+
+  function syncOpenPlayMinNotice() {
+    var box = $("openPlayMinNotice");
+    if (!box || !state.settings) return;
+    var s = state.settings;
+    var minP = Number(s.openplay_min_players == null ? 6 : s.openplay_min_players);
+    var sessions = D.adjustSessionsForBlocks ? D.adjustSessionsForBlocks(s.openplay_sessions, state.dayBlocks) : (s.openplay_sessions || []);
+    var sess = sessions.find(function (x) { return x.id === state.sessionId; }) || sessions[0] || null;
+    if (!sess) {
+      box.hidden = true;
+      return;
+    }
+    box.hidden = false;
+    var taken = openPlayTaken(sess);
+    var projected = taken + Number(state.pax || 1);
+    var needed = Math.max(0, minP - projected);
+    if (taken >= minP) {
+      box.textContent = "✅ Minimum of " + minP + " players already reached (" + taken + " registered) — Open Play is ON! (" + D.peso(s.openplay_rate) + "/player)";
+    } else if (projected >= minP) {
+      box.textContent = "🎉 Currently " + taken + "/" + minP + " players joined — adding your " + state.pax + " pax meets the " + minP + "-player minimum so Open Play pushes through! (" + D.peso(s.openplay_rate) + "/player)";
+    } else {
+      box.textContent = "👥 Open Play is " + D.peso(s.openplay_rate) + "/player and requires a minimum of " + minP + " total players for the " + D.hourLabel(sess.start_hour) + "–" + D.hourLabel(sess.end_hour) + " session to proceed. Solo & pair bookings are welcome! Currently " + taken + "/" + minP + " joined (" + projected + "/" + minP + " with your booking — " + needed + " more needed).";
+    }
   }
 
   /* ---------- totals & summary ---------- */
@@ -393,9 +438,11 @@
   }
   function renderSummary() {
     syncBreakfastPanel();
+    syncOpenPlayMinNotice();
     if (window.DND_HOLDS) window.DND_HOLDS.checkSelection();
     var s = state.settings;
     var bRate = Number(s.breakfast_rate == null ? 150 : s.breakfast_rate);
+    var minP = Number(s.openplay_min_players == null ? 6 : s.openplay_min_players);
     var t = computeTotals();
     var html = "";
     html += row("Type", state.type === "court" ? "🏟️ Court Rental" : "👥 Open Play");
@@ -404,7 +451,11 @@
       html += row("Court &amp; time", D.esc(t.desc));
       html += row("Court fee", t.hours + " hr × " + D.peso(s.court_rate) + " = " + D.peso(t.court));
     } else {
+      var sess = currentSession();
+      var taken = sess ? openPlayTaken(sess) : 0;
+      var projected = taken + Number(state.pax || 0);
       html += row("Session", D.esc(t.desc));
+      html += row("Session threshold", projected >= minP ? "✅ " + projected + "/" + minP + " min met" : "⏳ " + projected + "/" + minP + " min players");
       html += row("Open play fee", state.pax + " pax × " + D.peso(s.openplay_rate) + " = " + D.peso(t.court));
     }
     html += row("Rent paddle?", state.rentPaddle ? "Yes — " + state.paddleQty + " paddle(s) (with free practice ball)" : "No");

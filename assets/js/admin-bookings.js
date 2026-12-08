@@ -78,6 +78,26 @@
     $("statRevenue").textContent = D.peso(rev);
   }
 
+  function renderOpenPlayBanner(today) {
+    var banner = $("openPlayThresholdBanner");
+    if (!banner) return;
+    var targetDate = ($("fDate") && $("fDate").value) || today;
+    var base = D.DEFAULT_SETTINGS || {};
+    var cfg = D.settingsForDate ? D.settingsForDate(base, targetDate) : base;
+    var minP = Number(cfg.openplay_min_players == null ? 6 : cfg.openplay_min_players);
+    var cap = Number(cfg.openplay_capacity == null ? 24 : cfg.openplay_capacity);
+    var openSpan = D.hourShort(cfg.open_hour == null ? 18 : cfg.open_hour) + "–" + D.hourShort(cfg.close_hour == null ? 24 : cfg.close_hour);
+    var opRows = allBookings.filter(function (b) { return b.date === targetDate && b.booking_type === "openplay" && b.status !== "cancelled"; });
+    var confirmedPax = opRows.filter(function (b) { return b.status === "confirmed"; }).reduce(function (s, b) { return s + Number(b.pax || 0); }, 0);
+    var pendingPax = opRows.filter(function (b) { return b.status === "pending"; }).reduce(function (s, b) { return s + Number(b.pax || 0); }, 0);
+    var totalPax = confirmedPax + pendingPax;
+    if (totalPax >= minP) {
+      banner.textContent = "✅ Open Play (" + D.friendlyDate(targetDate) + " · " + openSpan + "): " + totalPax + "/" + cap + " players (" + confirmedPax + " confirmed, " + pendingPax + " pending) — Minimum " + minP + " met!";
+    } else {
+      banner.textContent = "👥 Open Play (" + D.friendlyDate(targetDate) + " · " + openSpan + "): " + totalPax + "/" + minP + " min players (" + confirmedPax + " confirmed, " + pendingPax + " pending · ⏳ " + (minP - totalPax) + " more needed to proceed)";
+    }
+  }
+
   function renderList() {
     syncQueueTabs();
     var list = applyFilters(allBookings).sort(function (a, b) {
@@ -88,6 +108,7 @@
     box.innerHTML = "";
     $("bkEmpty").hidden = list.length > 0;
     var today = D.manilaDate(new Date());
+    renderOpenPlayBanner(today);
 
     list.forEach(function (b) {
       var card = document.createElement("div");

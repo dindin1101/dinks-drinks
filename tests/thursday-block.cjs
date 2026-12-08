@@ -14,7 +14,7 @@ assert.equal(promoThu.thursday_active, false);
 assert.deepEqual(Array.from(promoThu.blocked_hours), []);
 assert.equal(promoThu.open_hour, 18);
 assert.equal(promoThu.openplay_sessions[0].start_hour, 18);
-assert.equal(promoThu.openplay_sessions[0].end_hour, 23);
+assert.equal(promoThu.openplay_sessions[0].end_hour, 24);
 assert.equal(promoThu.openplay_rate, 100);
 assert.equal(D.venueBlocked(promoThu, 18), false);
 assert.equal(D.venueBlocked(promoThu, 19), false);
@@ -27,7 +27,7 @@ assert.equal(regThu.thursday_active, false);
 assert.equal(regThu.courts, 3);
 assert.equal(regThu.open_hour, 18);
 assert.equal(regThu.openplay_sessions[0].start_hour, 18);
-assert.equal(regThu.openplay_sessions[0].end_hour, 23);
+assert.equal(regThu.openplay_sessions[0].end_hour, 24);
 assert.equal(regThu.openplay_rate, 150);
 assert.equal(D.rentalBlocked(regThu, 1, 18), false);
 assert.equal(D.rentalBlocked(regThu, 1, 19), false);
@@ -89,9 +89,9 @@ function renderOpenPlay(date) {
   vm.runInNewContext(sessSnippet + ";renderSessions();", ctx);
   return children.map(c => c.innerHTML).join("\n");
 }
-assert(renderOpenPlay("2026-12-03").includes("6:00 PM – 11:00 PM"));
-assert(renderOpenPlay("2026-12-10").includes("6:00 PM – 11:00 PM"));
-console.log("PASS: frontend Thursday 6-8 PM court rentals and 6-11 PM Open Play are OPEN");
+assert(renderOpenPlay("2026-12-03").includes("6:00 PM – 12:00 AM"));
+assert(renderOpenPlay("2026-12-10").includes("6:00 PM – 12:00 AM"));
+console.log("PASS: frontend Thursday 6-8 PM court rentals and 6PM-12AM Open Play are OPEN");
 
 // 2. Database & RPC / trigger / reschedule verification — Thursday 6–8 PM is OPEN
 (async () => {
@@ -126,7 +126,7 @@ console.log("PASS: frontend Thursday 6-8 PM court rentals and 6-11 PM Open Play 
   assert.deepEqual(cfgThu.blocked_hours, []);
   assert.equal(Number(cfgThu.open_hour), 18);
   assert.equal(cfgThu.openplay_sessions[0].start_hour, 18);
-  assert.equal(cfgThu.openplay_sessions[0].end_hour, 23);
+  assert.equal(cfgThu.openplay_sessions[0].end_hour, 24);
 
   // Thursday 6-7 PM (18) and 7-8 PM (19) court rental holds and bookings succeed
   await asUser(customer);
@@ -141,15 +141,15 @@ console.log("PASS: frontend Thursday 6-8 PM court rentals and 6-11 PM Open Play 
     [dates.thu, JSON.stringify([{ court: 1, hour: 18 }, { court: 1, hour: 19 }]), courtHold.id, customer]
   );
 
-  // Thursday Open Play 6-11 PM (18-23) hold and booking succeed
+  // Thursday Open Play 6PM-12AM (18-24) hold and booking succeed
   const opHold = (await db.query(
-    "select public.reserve_payment_hold($1,'openplay','[]'::jsonb,18,23,2) as h",
+    "select public.reserve_payment_hold($1,'openplay','[]'::jsonb,18,24,2) as h",
     [dates.thu]
   )).rows[0].h;
   assert(opHold.id);
   await db.query(
     `insert into public.bookings(id,booking_ref,customer_name,customer_email,mobile,booking_type,date,court_number,start_hour,end_hour,slots,pax,rent_paddle,paddle_qty,court_amount,paddle_amount,total_amount,payment_method,status,payment_hold_id,booker_id)
-     values(gen_random_uuid(),'DND-THUOP18','Player One','player@example.com','09171234567','openplay',$1,null,18,23,'[]'::jsonb,2,false,0,300,0,300,'counter','pending',$2,$3)`,
+     values(gen_random_uuid(),'DND-THUOP18','Player One','player@example.com','09171234567','openplay',$1,null,18,24,'[]'::jsonb,2,false,0,300,0,300,'counter','pending',$2,$3)`,
     [dates.thu, opHold.id, customer]
   );
 

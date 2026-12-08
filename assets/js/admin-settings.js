@@ -46,6 +46,47 @@
     return promo;
   }
 
+  function validIsoDate(value) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+    var date = new Date(value + "T00:00:00Z");
+    return isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
+  function readPriceOverride(regularRates) {
+    if (!$("setPriceOverrideEnabled")) return {};
+    var enabled = $("setPriceOverrideEnabled").value === "true";
+    var start = ($("setPriceOverrideStart").value || "").trim();
+    var end = ($("setPriceOverrideEnd").value || "").trim();
+    var cRate = $("setPriceOverrideCourtRate").value.trim() === "" ? regularRates[0] : Number($("setPriceOverrideCourtRate").value);
+    var oRate = $("setPriceOverrideOpenRate").value.trim() === "" ? regularRates[1] : Number($("setPriceOverrideOpenRate").value);
+    var pRate = $("setPriceOverridePaddleRate").value.trim() === "" ? regularRates[2] : Number($("setPriceOverridePaddleRate").value);
+    var bkfRate = $("setPriceOverrideBreakfastRate").value.trim() === "" ? regularRates[4] : Number($("setPriceOverrideBreakfastRate").value);
+    var ballRate = $("setPriceOverrideBallRate").value.trim() === "" ? regularRates[3] : Number($("setPriceOverrideBallRate").value);
+    if (enabled) {
+      if (!validIsoDate(start)) {
+        ADMIN.toast("Choose a valid Effective start date for Price Override."); return null;
+      }
+      if (end && (!validIsoDate(end) || end < start)) {
+        ADMIN.toast("Optional end date must be a valid date on or after Effective start date."); return null;
+      }
+      if (["setPriceOverrideCourtRate", "setPriceOverrideOpenRate", "setPriceOverridePaddleRate", "setPriceOverrideBreakfastRate", "setPriceOverrideBallRate"].some(function (id) { return $(id).value.trim() === ""; }) ||
+          [cRate, oRate, pRate, bkfRate, ballRate].some(function (n) { return !isFinite(n) || n < 0 || n > 1000000 || n % 1 !== 0; }) ||
+          cRate <= 0 || oRate <= 0 || bkfRate <= 0 || ballRate <= 0) {
+        ADMIN.toast("Enter override prices in whole pesos (Court, Open Play, Breakfast and Ball must be greater than zero)."); return null;
+      }
+    }
+    return {
+      price_override_enabled: enabled,
+      price_override_start: validIsoDate(start) ? start : "2026-12-08",
+      price_override_end: end && validIsoDate(end) ? end : "",
+      price_override_court_rate: isFinite(cRate) && cRate > 0 ? cRate : regularRates[0],
+      price_override_openplay_rate: isFinite(oRate) && oRate > 0 ? oRate : regularRates[1],
+      price_override_paddle_rate: isFinite(pRate) && pRate >= 0 ? pRate : regularRates[2],
+      price_override_breakfast_rate: isFinite(bkfRate) && bkfRate > 0 ? bkfRate : regularRates[4],
+      price_override_ball_rate: isFinite(ballRate) && ballRate > 0 ? ballRate : regularRates[3]
+    };
+  }
+
   function fillForm(s) {
     $("setPromoEnabled").value = s.promo_enabled ? "true" : "false";
     Object.keys(promoFields).forEach(function (key) { $(promoFields[key]).value = s[key]; });
@@ -59,9 +100,18 @@
     $("setPaddleRate").value = s.paddle_rate;
     if ($("setBreakfastRate")) $("setBreakfastRate").value = s.breakfast_rate == null ? 150 : s.breakfast_rate;
     $("setBallRate").value = s.ball_rate == null ? 120 : s.ball_rate;
+    if ($("setPriceOverrideEnabled")) $("setPriceOverrideEnabled").value = s.price_override_enabled ? "true" : "false";
+    if ($("setPriceOverrideStart")) $("setPriceOverrideStart").value = s.price_override_start || "2026-12-08";
+    if ($("setPriceOverrideEnd")) $("setPriceOverrideEnd").value = s.price_override_end || "";
+    if ($("setPriceOverrideCourtRate")) $("setPriceOverrideCourtRate").value = s.price_override_court_rate == null ? s.court_rate : s.price_override_court_rate;
+    if ($("setPriceOverrideOpenRate")) $("setPriceOverrideOpenRate").value = s.price_override_openplay_rate == null ? s.openplay_rate : s.price_override_openplay_rate;
+    if ($("setPriceOverridePaddleRate")) $("setPriceOverridePaddleRate").value = s.price_override_paddle_rate == null ? s.paddle_rate : s.price_override_paddle_rate;
+    if ($("setPriceOverrideBreakfastRate")) $("setPriceOverrideBreakfastRate").value = s.price_override_breakfast_rate == null ? (s.breakfast_rate == null ? 150 : s.breakfast_rate) : s.price_override_breakfast_rate;
+    if ($("setPriceOverrideBallRate")) $("setPriceOverrideBallRate").value = s.price_override_ball_rate == null ? (s.ball_rate == null ? 120 : s.ball_rate) : s.price_override_ball_rate;
     $("setPaddlePer").value = s.paddle_per;
     $("setCourts").value = s.courts;
     $("setCapacity").value = s.openplay_capacity;
+    if ($("setOpenMinPlayers")) $("setOpenMinPlayers").value = s.openplay_min_players == null ? 6 : s.openplay_min_players;
     $("setCourtOpenHour").value = s.court_open_hour;
     $("setCourtCloseHour").value = s.court_close_hour;
     $("setOpenHour").value = s.open_hour;
@@ -94,8 +144,15 @@
     if (!(openH >= 0 && closeH > openH && closeH <= 24)) {
       ADMIN.toast("⚠️ Check the open play hours (end must be after start)."); return;
     }
+    var capVal = Number($("setCapacity").value) || 24;
+    var minPlayersVal = $("setOpenMinPlayers") ? Number($("setOpenMinPlayers").value) : 6;
+    if (!isFinite(minPlayersVal) || minPlayersVal < 1 || minPlayersVal > capVal || minPlayersVal % 1 !== 0) {
+      ADMIN.toast("⚠️ Open Play minimum players must be a whole number between 1 and max capacity (" + capVal + ")."); return;
+    }
     var promo = readPromo(openH, closeH);
     if (!promo) return;
+    var priceOverride = readPriceOverride(rates);
+    if (!priceOverride) return;
     var qr = $("setGcashQr").value.trim();
     if (qr && !D.safeQrUrl(qr)) { ADMIN.toast("Use an HTTPS image URL or a local /assets/ image path."); return; }
     var next = Object.assign({}, settings, texts, promo, {
@@ -110,12 +167,13 @@
       openplay_sessions: [{ id: "openplay", label: "Open Play", start_hour: openH, end_hour: closeH }],
       paddle_per: $("setPaddlePer").value,
       courts: Number($("setCourts").value) || 3,
-      openplay_capacity: Number($("setCapacity").value) || 24,
+      openplay_capacity: capVal,
+      openplay_min_players: minPlayersVal,
       court_open_hour: cOpenH,
       court_close_hour: cCloseH,
       open_hour: openH,
       close_hour: closeH
-    });
+    }, priceOverride);
     $("saveSettingsBtn").disabled = true;
     D.saveSettings(next).then(function (res) {
       $("saveSettingsBtn").disabled = false;

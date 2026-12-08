@@ -29,10 +29,10 @@ assert(D.safeQrUrl('/assets/img/gcash-payment-qr.jpg'));assert(D.safeQrUrl('http
 assert(!D.safeQrUrl('javascript:alert(1)'));assert(!D.safeQrUrl('//evil.example/qr.png'));
 console.log('PASS: two promo courts, distinct allocation, Dec8 three ready courts and safe QR paths');
 
-assert.equal(D.DEFAULT_SETTINGS.openplay_sessions[0].end_hour,23);
-assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-01').close_hour,23);
-console.log('PASS: Court2 Open Play closing23:00 retained on promo and regular dates');
+assert.equal(D.DEFAULT_SETTINGS.openplay_sessions[0].end_hour,24);
+assert.equal(D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-01').close_hour,24);
+console.log('PASS: Court2 Open Play closing 12:00 AM retained on promo and regular dates');
 
-const ready=D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-08');assert(!D.openPlayCourt(ready,3));assert(D.openPlayCourt(ready,2));assert(!D.rentalBlocked(ready,3,20));assert(D.rentalBlocked(ready,2,5));
+const ready=D.settingsForDate(D.DEFAULT_SETTINGS,'2026-12-08');assert(!D.openPlayCourt(ready,3));assert(D.openPlayCourt(ready,2));assert(!D.rentalBlocked(ready,3,20));assert(!D.rentalBlocked(ready,2,5));assert(!D.rentalBlocked(ready,2,17));assert(D.rentalBlocked(ready,2,18));
 
 assert.equal(D.hourLabel(24),"12:00 AM");
