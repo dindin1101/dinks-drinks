@@ -13,6 +13,14 @@ assert.equal(D.DEFAULT_SETTINGS.openplay_min_players, 6);
 assert.equal(D.DEFAULT_SETTINGS.openplay_sessions[0].start_hour, 18);
 assert.equal(D.DEFAULT_SETTINGS.openplay_sessions[0].end_hour, 24);
 
+for (const page of ["dinteams/dashboard.html", "dinteams/overrides.html", "dinteams/prices.html", "dinteams/reports.html", "dinteams/settings.html"]) {
+  const html = fs.readFileSync(page, "utf8");
+  assert(html.includes('href="prices.html" data-nav="prices"'), "Missing Price Override nav in " + page);
+  assert(html.includes("Price Override"), "Missing Price Override label in " + page);
+}
+assert(fs.readFileSync("vercel.json", "utf8").includes('"/dinteams/prices"'));
+assert(fs.readFileSync("dinteams/dashboard.html", "utf8").includes('id="walkinPaxInput"'));
+
 // Court 2 on regular dates (>= Dec 8): open for Court Rental 5AM-6PM (5..17), Open Play 6PM-12AM (18..23)
 const regDay = D.settingsForDate(D.DEFAULT_SETTINGS, "2026-12-08");
 for (let h = 5; h <= 17; h++) assert.equal(D.rentalBlocked(regDay, 2, h), false, "Court 2 hour " + h + " should be rentable");
@@ -93,11 +101,12 @@ console.log("PASS: frontend Price Override start date, Court 2 5AM-6PM rental + 
     create table storage.objects(id uuid,bucket_id text,metadata jsonb);`);
   await db.exec(fs.readFileSync("supabase/schema.sql", "utf8"));
 
+  const admin = "11111111-1111-4111-8111-111111111111";
   const player1 = "21212121-2121-4121-8121-212121212121";
   const player2 = "31313131-3131-4131-8131-313131313131";
   await db.query(
-    "insert into auth.users values($1,'p1@example.com',now()),($2,'p2@example.com',now())",
-    [player1, player2]
+    "insert into auth.users values($1,'lopezeden1101@gmail.com',now()),($2,'p1@example.com',now()),($3,'p2@example.com',now())",
+    [admin, player1, player2]
   );
   const asUser = id => db.query("select set_config('test.uid',$1,false)", [id]);
 
@@ -130,6 +139,31 @@ console.log("PASS: frontend Price Override start date, Court 2 5AM-6PM rental + 
     `insert into public.bookings(id,booking_ref,customer_name,customer_email,mobile,booking_type,date,court_number,start_hour,end_hour,slots,pax,rent_paddle,paddle_qty,court_amount,paddle_amount,total_amount,payment_method,status,payment_hold_id,booker_id)
      values(gen_random_uuid(),'DND-OPSOLO1','Solo Player','p1@example.com','09171112222','openplay',$1,null,18,24,'[]'::jsonb,1,false,0,150,0,150,'counter','pending',$2,$3)`,
     [dBefore, holdOpSolo.id, player1]
+  );
+
+  // B2) Option C: Admin Walk-In Counter (+ Online = X/6 min players & capacity!)
+  await assert.rejects(
+    () => db.query("select public.admin_set_openplay_walkins($1, 5, 'unauth')", [dBefore]),
+    /ADMIN_REQUIRED/
+  );
+  await asUser(admin);
+  // 1 online solo player already booked on dBefore; admin adds 5 walk-in players -> total = 6/6 min met!
+  const walkinRes = (await db.query("select public.admin_set_openplay_walkins($1, 5, 'Regular walk-ins') as r", [dBefore])).rows[0].r;
+  assert.equal(walkinRes.walkin_pax, 5);
+  assert.equal(walkinRes.online_pax, 1);
+  assert.equal(walkinRes.total_pax, 6);
+  assert.equal((await db.query("select public.openplay_walkin_count($1) as c", [dBefore])).rows[0].c, 5);
+
+  // Setting walk-ins to 24 when 1 online player already exists exceeds capacity (25 > 24)
+  await assert.rejects(
+    () => db.query("select public.admin_set_openplay_walkins($1, 24, 'Too many')", [dBefore]),
+    /EXCEEDS_OPENPLAY_CAPACITY/
+  );
+  // Customer trying to book 20 pax when 1 online + 5 walk-ins = 6 already exist (6 + 20 = 26 > 24) is rejected!
+  await asUser(player2);
+  await assert.rejects(
+    () => db.query("select public.reserve_payment_hold($1,'openplay','[]'::jsonb,18,24,20)", [dBefore]),
+    /OPENPLAY_FULL_OR_HELD/
   );
 
   // C) Enable Price Override starting dOverride: Court ₱250, Open Play ₱180

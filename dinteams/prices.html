@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Price Override — Dinks &amp; Drinks</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../assets/img/logo.png">
+<link rel="stylesheet" href="../assets/css/styles.css">
+</head>
+<body class="admin-body">
+
+<aside class="admin-side">
+  <a class="admin-brand" href="dashboard.html">
+    <img src="../assets/img/logo.png" alt="" width="42" height="42">
+    <span><strong>Dinks <em>&amp;</em> Drinks</strong><small>Pickleball Zone</small></span>
+  </a>
+  <nav class="admin-nav">
+    <a href="dashboard.html" data-nav="dashboard">📋 <span>Bookings</span></a>
+    <a href="overrides.html" data-nav="overrides">🚫 <span>Booking Override</span></a>
+    <a href="prices.html" data-nav="prices">💰 <span>Price Override</span></a>
+    <a href="reports.html" data-nav="reports">📊 <span>Reports</span></a>
+    <a href="settings.html" data-nav="settings">⚙️ <span>Settings</span></a>
+    <a href="/">Home</a>
+    <a href="/booking">Booking page</a>
+    <a href="/courts">Public Court View</a>
+  </nav>
+  <div class="admin-side-foot">
+    <div class="admin-who">
+      <span class="admin-badge" id="adminMode">live</span>
+      <span id="adminUser" class="admin-email"></span>
+    </div>
+    <button class="btn btn-ghost btn-sm btn-block" id="logoutBtn">Log out</button>
+  </div>
+</aside>
+
+<header class="admin-topbar">
+  <button class="admin-burger" data-toggle-nav aria-label="Menu">☰</button>
+  <strong>Price Override &amp; Rate Schedule</strong>
+  <button class="btn btn-dark btn-sm" id="refreshPricesBtn">🔄 Refresh</button>
+</header>
+
+<main class="admin-main">
+  <section id="priceOverrideView" hidden>
+    <p class="hint">Update court, Open Play, paddle, breakfast, and ball prices and choose <strong>when the new prices start applying (`Effective start date`)</strong>. Play dates before the start date keep the Regular / Promo rates; play dates on or after the start date automatically use your Override Prices.</p>
+
+    <div class="panel">
+      <h2 class="panel-title">📊 Current Active Rates Status</h2>
+      <div id="priceStatusSummary" class="policy-note" style="margin-bottom:10px">Loading current rates…</div>
+      <div id="baseRatesSummary" class="hint"></div>
+    </div>
+
+    <div class="panel">
+      <h1 class="panel-title">💰 Update Prices &amp; Effective Date (Price Override)</h1>
+      <div class="settings-grid">
+        <div class="field">
+          <label for="poStartDate">📅 Effective start date (kelan applicable / mag-start) *</label>
+          <input type="date" id="poStartDate">
+        </div>
+        <div class="field">
+          <label for="poEndDate">📅 Optional end date (iwanang blank kung tuloy-tuloy onwards)</label>
+          <div style="display:flex;gap:8px;align-items:center">
+            <input type="date" id="poEndDate" style="flex:1">
+            <button type="button" class="btn btn-ghost btn-sm" id="poClearEndBtn">Clear</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="poCourtRate">🏟️ Court Rental rate (₱ / court / hour)</label>
+          <input type="number" id="poCourtRate" min="1" max="1000000" step="1">
+        </div>
+        <div class="field">
+          <label for="poOpenRate">👥 Open Play rate (₱ / player · min. 6 players)</label>
+          <input type="number" id="poOpenRate" min="1" max="1000000" step="1">
+        </div>
+        <div class="field">
+          <label for="poPaddleRate">🏓 Paddle rental (₱ / paddle · with free practice ball)</label>
+          <input type="number" id="poPaddleRate" min="0" max="1000000" step="1">
+        </div>
+        <div class="field">
+          <label for="poBreakfastRate">🍳 Morning breakfast add-on, 5–8 AM (₱ / order)</label>
+          <input type="number" id="poBreakfastRate" min="1" max="1000000" step="1">
+        </div>
+        <div class="field">
+          <label for="poBallRate">🎾 Tournament ball for sale (₱ / each at counter)</label>
+          <input type="number" id="poBallRate" min="1" max="1000000" step="1">
+        </div>
+      </div>
+
+      <div class="admin-save-bar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <button type="button" class="btn btn-lime btn-lg" id="savePriceOverrideBtn">💰 Save &amp; Activate Price Override</button>
+        <button type="button" class="btn btn-dark" id="disablePriceOverrideBtn" hidden>⏹️ Disable Override (Use Regular Rates)</button>
+        <button type="button" class="btn btn-ghost" id="saveBaseRatesBtn">📌 Save as Base Regular Rates (Immediate)</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="priceModal" class="booking-notice" aria-labelledby="priceModalTitle" aria-describedby="priceModalDesc">
+  <h2 id="priceModalTitle"></h2>
+  <p id="priceModalDesc"></p>
+  <div id="priceModalDetails" style="margin:0 0 16px;padding:12px 14px;border-radius:12px;background:#fff;border:1px solid rgba(17,38,60,.12);font-size:.92rem;line-height:1.55" hidden></div>
+  <button type="button" id="priceModalConfirm" class="btn btn-lime" hidden>Yes, Confirm</button>
+  <button type="button" id="priceModalCancel" class="btn btn-ghost">Cancel</button>
+</dialog>
+
+<script src="../assets/js/config.js"></script>
+<script src="../assets/js/common.js"></script>
+<script src="../assets/js/admin-common.js"></script>
+<script src="../assets/js/admin-prices.js"></script>
+</body>
+</html>
