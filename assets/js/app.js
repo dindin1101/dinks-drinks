@@ -28,6 +28,7 @@
     dayBookings: [],
     dayHolds: [],
     dayBlocks: [],
+    dayWalkins: 0,
     sessionId: null,
     pax: 2,
     rentPaddle: false,
@@ -212,7 +213,7 @@
     return set;
   }
   function openPlayTaken(session) {
-    var n = 0;
+    var n = Math.max(0, Number(state.dayWalkins || 0));
     state.dayBookings.concat(state.dayHolds || []).forEach(function (b) {
       if (b.booking_type === "openplay" && Number(b.start_hour) === session.start_hour) {
         n += Number(b.pax || 0);
@@ -231,11 +232,13 @@
     return Promise.all([
       D.fetchAvailability(state.date, state.settings),
       window.DND_HOLDS ? window.DND_HOLDS.availability(state.date) : Promise.resolve([]),
-      D.fetchBlocks ? D.fetchBlocks(state.date) : Promise.resolve([])
+      D.fetchBlocks ? D.fetchBlocks(state.date) : Promise.resolve([]),
+      D.fetchWalkins ? D.fetchWalkins(state.date) : Promise.resolve(0)
     ]).then(function (result) {
       state.dayBookings = result[0] || [];
       state.dayHolds = result[1] || [];
       state.dayBlocks = result[2] || [];
+      state.dayWalkins = Math.max(0, Number(result[3] || 0));
       if ($("closedLegend")) $("closedLegend").hidden = !state.settings.thursday_active && !state.dayBlocks.length;
       Object.keys(state.selected).forEach(function (k) {
         var p = k.split("-");
@@ -363,11 +366,11 @@
     var projected = taken + Number(state.pax || 1);
     var needed = Math.max(0, minP - projected);
     if (taken >= minP) {
-      box.textContent = "✅ Minimum of " + minP + " players already reached (" + taken + " registered) — Open Play is ON! (" + D.peso(s.openplay_rate) + "/player)";
+      box.textContent = "✅ Minimum of " + minP + " players already reached (" + taken + " joined, online + walk-ins) — Open Play is ON! Solo players welcome, we'll rotate you in (" + D.peso(s.openplay_rate) + "/player).";
     } else if (projected >= minP) {
-      box.textContent = "🎉 Currently " + taken + "/" + minP + " players joined — adding your " + state.pax + " pax meets the " + minP + "-player minimum so Open Play pushes through! (" + D.peso(s.openplay_rate) + "/player)";
+      box.textContent = "🎉 Currently " + taken + "/" + minP + " players joined (online + walk-ins) — adding your " + state.pax + " pax meets the " + minP + "-player minimum so Open Play pushes through! (" + D.peso(s.openplay_rate) + "/player)";
     } else {
-      box.textContent = "👥 Open Play is " + D.peso(s.openplay_rate) + "/player and requires a minimum of " + minP + " total players for the " + D.hourLabel(sess.start_hour) + "–" + D.hourLabel(sess.end_hour) + " session to proceed. Solo & pair bookings are welcome! Currently " + taken + "/" + minP + " joined (" + projected + "/" + minP + " with your booking — " + needed + " more needed).";
+      box.textContent = "👥 Solo player with no companion? Welcome! You'll be rotated with other online + walk-in players (" + D.peso(s.openplay_rate) + "/player). Open Play requires at least " + minP + " total players (online + walk-ins) for the " + D.hourLabel(sess.start_hour) + "–" + D.hourLabel(sess.end_hour) + " session to proceed — currently " + taken + "/" + minP + " joined (" + projected + "/" + minP + " with your booking — " + needed + " more needed).";
     }
   }
 

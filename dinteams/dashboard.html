@@ -18,6 +18,7 @@
   <nav class="admin-nav">
     <a href="dashboard.html" data-nav="dashboard">📋 <span>Bookings</span></a>
     <a href="overrides.html" data-nav="overrides">🚫 <span>Booking Override</span></a>
+    <a href="prices.html" data-nav="prices">💰 <span>Price Override</span></a>
     <a href="reports.html" data-nav="reports">📊 <span>Reports</span></a>
     <a href="settings.html" data-nav="settings">⚙️ <span>Settings</span></a>
     <a href="/">Home</a>
@@ -74,7 +75,21 @@
       <button type="button" class="btn btn-sm btn-ghost" data-queue-status="" aria-pressed="false">All bookings</button>
     </div>
     <p id="queueStatusNotice" class="hint" aria-live="polite">Showing pending bookings. Confirmed and cancelled bookings move to their matching tabs.</p>
-    <p id="openPlayThresholdBanner" class="policy-note" style="margin:8px 0 12px" role="status"></p>
+    <div class="policy-note" style="margin:8px 0 12px">
+      <p id="openPlayThresholdBanner" role="status" style="margin:0 0 8px;font-weight:600"></p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <label for="walkinDateInput" style="font-size:.9rem">📅 Open Play date:</label>
+        <input type="date" id="walkinDateInput" style="width:auto">
+        <label for="walkinPaxInput" style="font-size:.9rem">🚶 Walk-in / expected players:</label>
+        <div class="stepper" style="margin:0">
+          <button type="button" class="step-btn" id="walkinMinus" aria-label="Fewer walk-in players">−</button>
+          <input type="number" id="walkinPaxInput" min="0" max="24" value="0">
+          <button type="button" class="step-btn" id="walkinPlus" aria-label="More walk-in players">+</button>
+        </div>
+        <button type="button" class="btn btn-sm btn-lime" id="saveWalkinBtn">💾 Update Walk-Ins</button>
+      </div>
+      <p class="hint" style="margin:6px 0 0">Walk-in players are added to online bookings in the live <strong>X/6 min players</strong> counter and Open Play capacity shown on the Booking page.</p>
+    </div>
     <div class="filters">
       <input type="date" id="fDate" aria-label="Filter by date">
       <select id="fStatus" aria-label="Filter by status">

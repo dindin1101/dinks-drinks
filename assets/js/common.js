@@ -362,6 +362,21 @@
     });
   }
 
+  function fetchWalkins(dateStr) {
+    return getSupabase().then(function (sb) {
+      if (!sb) {
+        try {
+          var map = JSON.parse(localStorage.getItem("dnd_demo_walkins_v1") || "{}");
+          return Math.max(0, Number(map[dateStr] || 0));
+        } catch (e) { return 0; }
+      }
+      return sb.rpc("openplay_walkin_count", { p_date: dateStr }).then(function (res) {
+        if (res.error || res.data == null) return 0;
+        return Math.max(0, Number(res.data || 0));
+      }).catch(function () { return 0; });
+    });
+  }
+
   function createBooking(booking, protection) {
     var fileInput = document.getElementById("gcashProof");
     var file = fileInput && fileInput.files[0];
@@ -475,7 +490,7 @@
     uid: uid, makeRef: makeRef, esc: esc,
     getSupabase: getSupabase,
     loadSettings: loadSettings, saveSettings: saveSettings,
-    fetchAvailability: fetchAvailability, fetchBlocks: fetchBlocks, createBooking: createBooking,
+    fetchAvailability: fetchAvailability, fetchBlocks: fetchBlocks, fetchWalkins: fetchWalkins, createBooking: createBooking,
     adminListBookings: adminListBookings, adminUpdateStatus: adminUpdateStatus,
     getDemoBookings: getDemoBookings
   };

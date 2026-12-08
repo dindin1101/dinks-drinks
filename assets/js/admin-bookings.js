@@ -3,7 +3,7 @@
   "use strict";
   var D = window.DND, ADMIN = window.ADMIN;
   var $ = function (id) { return document.getElementById(id); };
-  var allBookings = [], attendanceEvents = [], scheduleEdits = [], attendanceAvailable = false;
+  var allBookings = [], attendanceEvents = [], scheduleEdits = [], walkinsMap = {}, attendanceAvailable = false;
   function syncQueueTabs() {
     var selected = $("fStatus").value;
     document.querySelectorAll("[data-queue-status]").forEach(function (button) {
@@ -78,10 +78,16 @@
     $("statRevenue").textContent = D.peso(rev);
   }
 
+  function activeWalkinDate(today) {
+    if ($("walkinDateInput") && $("walkinDateInput").value) return $("walkinDateInput").value;
+    if ($("fDate") && $("fDate").value) return $("fDate").value;
+    return today || D.manilaDate(new Date());
+  }
+
   function renderOpenPlayBanner(today) {
     var banner = $("openPlayThresholdBanner");
     if (!banner) return;
-    var targetDate = ($("fDate") && $("fDate").value) || today;
+    var targetDate = activeWalkinDate(today);
     var base = D.DEFAULT_SETTINGS || {};
     var cfg = D.settingsForDate ? D.settingsForDate(base, targetDate) : base;
     var minP = Number(cfg.openplay_min_players == null ? 6 : cfg.openplay_min_players);
@@ -90,11 +96,12 @@
     var opRows = allBookings.filter(function (b) { return b.date === targetDate && b.booking_type === "openplay" && b.status !== "cancelled"; });
     var confirmedPax = opRows.filter(function (b) { return b.status === "confirmed"; }).reduce(function (s, b) { return s + Number(b.pax || 0); }, 0);
     var pendingPax = opRows.filter(function (b) { return b.status === "pending"; }).reduce(function (s, b) { return s + Number(b.pax || 0); }, 0);
-    var totalPax = confirmedPax + pendingPax;
+    var walkinPax = Math.max(0, Number(walkinsMap[targetDate] || 0));
+    var totalPax = confirmedPax + pendingPax + walkinPax;
     if (totalPax >= minP) {
-      banner.textContent = "✅ Open Play (" + D.friendlyDate(targetDate) + " · " + openSpan + "): " + totalPax + "/" + cap + " players (" + confirmedPax + " confirmed, " + pendingPax + " pending) — Minimum " + minP + " met!";
+      banner.textContent = "✅ Open Play (" + D.friendlyDate(targetDate) + " · " + openSpan + "): " + totalPax + "/" + cap + " total players (" + confirmedPax + " online confirmed, " + pendingPax + " pending + " + walkinPax + " walk-ins) — Minimum " + minP + " met!";
     } else {
-      banner.textContent = "👥 Open Play (" + D.friendlyDate(targetDate) + " · " + openSpan + "): " + totalPax + "/" + minP + " min players (" + confirmedPax + " confirmed, " + pendingPax + " pending · ⏳ " + (minP - totalPax) + " more needed to proceed)";
+      banner.textContent = "👥 Open Play (" + D.friendlyDate(targetDate) + " · " + openSpan + "): " + totalPax + "/" + minP + " min players (" + confirmedPax + " online confirmed, " + pendingPax + " pending + " + walkinPax + " walk-ins · ⏳ " + (minP - totalPax) + " more needed)";
     }
   }
 
@@ -474,17 +481,28 @@
     return ready.then(function () { return D.adminListBookings(); }).then(function (list) {
       allBookings = list || [];
       return D.getSupabase().then(function (sb) {
-        if (!sb) { attendanceAvailable = false; scheduleEdits = []; return; }
+        if (!sb) {
+          attendanceAvailable = false;
+          scheduleEdits = [];
+          try { walkinsMap = JSON.parse(localStorage.getItem("dnd_demo_walkins_v1") || "{}"); } catch (e) { walkinsMap = {}; }
+          return;
+        }
         return Promise.all([
           sb.from("booking_attendance_events").select("*").order("marked_at", { ascending: false }).limit(5000),
-          sb.from("booking_schedule_edits").select("*").order("edited_at", { ascending: false }).limit(2000)
+          sb.from("booking_schedule_edits").select("*").order("edited_at", { ascending: false }).limit(2000),
+          sb.from("openplay_walkins").select("*").limit(500)
         ]).then(function (results) {
           var res = results[0];
           attendanceAvailable = !res.error;
           attendanceEvents = res.error ? [] : (res.data || []);
           scheduleEdits = results[1] && !results[1].error ? (results[1].data || []) : [];
+          walkinsMap = {};
+          if (results[2] && !results[2].error && Array.isArray(results[2].data)) {
+            results[2].data.forEach(function (w) { walkinsMap[w.date] = Number(w.walkin_pax || 0); });
+          }
+          if ($("walkinPaxInput")) $("walkinPaxInput").value = String(Math.max(0, Number(walkinsMap[activeWalkinDate()] || 0)));
         });
-      }).catch(function () { attendanceAvailable = false; attendanceEvents = []; scheduleEdits = []; }).then(renderList);
+      }).catch(function () { attendanceAvailable = false; attendanceEvents = []; scheduleEdits = []; walkinsMap = {}; }).then(renderList);
     }).catch(function (err) {
       console.error(err);
       $("bkEmpty").hidden = true;
@@ -501,7 +519,56 @@
     ADMIN.requireLogin(function (user) {
       ADMIN.initShell({ active: "dashboard" }, user);
       $("dashView").hidden = false;
-      ["fDate", "fStatus", "fType"].forEach(function (id) { $(id).addEventListener("change", renderList); });
+      var todayInit = D.manilaDate(new Date());
+      if ($("walkinDateInput")) $("walkinDateInput").value = todayInit;
+      function syncWalkinInput() {
+        var d = activeWalkinDate();
+        if ($("walkinPaxInput")) $("walkinPaxInput").value = String(Math.max(0, Number(walkinsMap[d] || 0)));
+        renderOpenPlayBanner(D.manilaDate(new Date()));
+      }
+      if ($("walkinDateInput")) $("walkinDateInput").addEventListener("change", syncWalkinInput);
+      if ($("walkinMinus")) $("walkinMinus").addEventListener("click", function () {
+        var v = Math.max(0, (Number($("walkinPaxInput").value) || 0) - 1);
+        $("walkinPaxInput").value = String(v);
+      });
+      if ($("walkinPlus")) $("walkinPlus").addEventListener("click", function () {
+        var v = Math.min(24, (Number($("walkinPaxInput").value) || 0) + 1);
+        $("walkinPaxInput").value = String(v);
+      });
+      if ($("saveWalkinBtn")) $("saveWalkinBtn").addEventListener("click", function () {
+        var btn = $("saveWalkinBtn");
+        var d = activeWalkinDate();
+        var n = Math.max(0, Math.min(24, Math.floor(Number($("walkinPaxInput").value) || 0)));
+        $("walkinPaxInput").value = String(n);
+        btn.disabled = true;
+        D.getSupabase().then(function (sb) {
+          if (!sb) {
+            walkinsMap[d] = n;
+            localStorage.setItem("dnd_demo_walkins_v1", JSON.stringify(walkinsMap));
+            renderOpenPlayBanner(D.manilaDate(new Date()));
+            ADMIN.toast("🚶 Walk-in count updated!");
+            return;
+          }
+          return sb.rpc("admin_set_openplay_walkins", { p_date: d, p_walkin_pax: n, p_note: "" }).then(function (res) {
+            if (res.error) throw res.error;
+            walkinsMap[d] = n;
+            renderOpenPlayBanner(D.manilaDate(new Date()));
+            var info = res.data || {};
+            ADMIN.toast("🚶 Walk-ins saved: " + (info.total_pax != null ? info.total_pax : n) + "/" + (info.min_players || 6) + " min players!");
+          });
+        }).catch(function (err) {
+          var m = String((err && err.message) || "");
+          if (m.indexOf("EXCEEDS_OPENPLAY_CAPACITY") >= 0) ADMIN.toast("⚠️ Walk-ins + online bookings exceed max Open Play capacity (24).");
+          else ADMIN.toast("⚠️ Could not save walk-ins: " + (m || "Check connection."));
+        }).finally(function () { btn.disabled = false; });
+      });
+      ["fDate", "fStatus", "fType"].forEach(function (id) { $(id).addEventListener("change", function () {
+        if (id === "fDate" && $("fDate").value && $("walkinDateInput")) {
+          $("walkinDateInput").value = $("fDate").value;
+          syncWalkinInput();
+        }
+        renderList();
+      }); });
       document.querySelectorAll("[data-queue-status]").forEach(function (button) {
         button.addEventListener("click", function () { $("fStatus").value = button.getAttribute("data-queue-status"); renderList(); });
       });
