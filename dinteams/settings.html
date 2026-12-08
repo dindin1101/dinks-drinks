@@ -70,6 +70,26 @@
     </div>
 
     <div class="panel">
+      <h3 class="panel-title">💰 Price Override — by effective start date</h3>
+      <p class="hint">Schedule new prices in advance by play date. When enabled, bookings for play dates on or after the <strong>Effective start date</strong> automatically use the override prices below (while earlier play dates keep the Regular / Promo rates above). Leave End date blank if the new prices apply from Start date onwards.</p>
+      <div class="settings-grid">
+        <div class="field"><label for="setPriceOverrideEnabled">Price override status</label>
+          <select id="setPriceOverrideEnabled">
+            <option value="false">Disabled — use regular rates</option>
+            <option value="true">Enabled — start on effective date</option>
+          </select>
+        </div>
+        <div class="field"><label for="setPriceOverrideStart">📅 Effective start date (kelan mag-start)</label><input type="date" id="setPriceOverrideStart"></div>
+        <div class="field"><label for="setPriceOverrideEnd">📅 Optional end date (leave blank = onwards)</label><input type="date" id="setPriceOverrideEnd"></div>
+        <div class="field"><label for="setPriceOverrideCourtRate">🏟️ Override court rate (₱ / court / hour)</label><input type="number" id="setPriceOverrideCourtRate" min="1" max="1000000" step="1"></div>
+        <div class="field"><label for="setPriceOverrideOpenRate">👥 Override Open Play rate (₱ / pax)</label><input type="number" id="setPriceOverrideOpenRate" min="1" max="1000000" step="1"></div>
+        <div class="field"><label for="setPriceOverridePaddleRate">🏓 Override paddle rental (₱ / paddle)</label><input type="number" id="setPriceOverridePaddleRate" min="0" max="1000000" step="1"></div>
+        <div class="field"><label for="setPriceOverrideBreakfastRate">🍳 Override breakfast, 5–8 AM (₱ / order)</label><input type="number" id="setPriceOverrideBreakfastRate" min="1" max="1000000" step="1"></div>
+        <div class="field"><label for="setPriceOverrideBallRate">🎾 Override tournament ball (₱ / each)</label><input type="number" id="setPriceOverrideBallRate" min="1" max="1000000" step="1"></div>
+      </div>
+    </div>
+
+    <div class="panel">
       <h3 class="panel-title">Special Promo — by play date</h3>
       <p class="hint">Promo rates and venue hours override regular settings only for the selected play dates (both dates included), not the payment date. Outside this period, regular rates and hours apply automatically. Existing bookings keep their saved totals.</p>
       <div class="settings-grid">
@@ -86,13 +106,15 @@
 
     <div class="panel">
       <h3 class="panel-title">🕐 Courts &amp; sessions</h3>
+      <p class="hint">Regular daily allocation (Dec. 8 onwards): <strong>Courts 1 &amp; 3</strong> are Court Rental all day; <strong>Court 2</strong> is Court Rental from opening until Open Play starts (e.g. 5:00 AM–6:00 PM), then switches to <strong>Open Play</strong> (e.g. 6:00 PM–12:00 AM).</p>
       <div class="settings-grid">
-        <div class="field"><label for="setCourts">Base number of ready courts (Dec. 8 onwards: 3; Court 2 Open Play)</label><input type="number" id="setCourts" min="1" max="12"></div>
-        <div class="field"><label for="setCapacity">Open play capacity (players/session)</label><input type="number" id="setCapacity" min="4" max="100"></div>
-        <div class="field"><label for="setCourtOpenHour">🏟️ Court 1 opens (5 = 5AM)</label><input type="number" id="setCourtOpenHour" min="0" max="23"></div>
-        <div class="field"><label for="setCourtCloseHour">🏟️ Rental closes (24 = 12:00AM)</label><input type="number" id="setCourtCloseHour" min="1" max="24"></div>
-        <div class="field"><label for="setOpenHour">👥 Open play starts (18 = 6PM)</label><input type="number" id="setOpenHour" min="0" max="23"></div>
-        <div class="field"><label for="setCloseHour">👥 Open Play ends (23 = 11:00PM)</label><input type="number" id="setCloseHour" min="1" max="24" step="1"></div>
+        <div class="field"><label for="setCourts">Base number of ready courts (Dec. 8 onwards: 3)</label><input type="number" id="setCourts" min="1" max="12"></div>
+        <div class="field"><label for="setCapacity">👥 Open Play max capacity (players/session)</label><input type="number" id="setCapacity" min="4" max="100"></div>
+        <div class="field"><label for="setOpenMinPlayers">👥 Open Play minimum players (session threshold)</label><input type="number" id="setOpenMinPlayers" min="1" max="100"></div>
+        <div class="field"><label for="setCourtOpenHour">🏟️ Court rental opens (5 = 5AM)</label><input type="number" id="setCourtOpenHour" min="0" max="23"></div>
+        <div class="field"><label for="setCourtCloseHour">🏟️ Court rental closes (24 = 12:00AM)</label><input type="number" id="setCourtCloseHour" min="1" max="24"></div>
+        <div class="field"><label for="setOpenHour">👥 Open Play starts / Court 2 switches (18 = 6PM)</label><input type="number" id="setOpenHour" min="0" max="23"></div>
+        <div class="field"><label for="setCloseHour">👥 Open Play ends (24 = 12:00AM)</label><input type="number" id="setCloseHour" min="1" max="24" step="1"></div>
       </div>
     </div>
 

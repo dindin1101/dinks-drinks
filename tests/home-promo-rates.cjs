@@ -11,7 +11,7 @@ const api=Object.assign({},D,{manilaDate:()=>today});
 const state={baseSettings:Object.assign({},D.DEFAULT_SETTINGS)};
 const run=vm.runInNewContext(fn+';applyHomeRates;',{D:api,state,$:id=>nodes[id],Date});
 for (const day of ['2026-11-30','2026-12-01','2026-12-07']) {
- today=day;run();assert.equal(nodes.rateCourt.textContent,'₱150.00');assert.equal(nodes.rateOpen.textContent,'₱100.00');assert.equal(nodes.homePromoNotice.hidden,false);assert.match(nodes.homeCourtRegular.textContent,/₱200.00/);assert.match(nodes.homeOpenRegular.textContent,/₱150.00/);assert.match(nodes.homeOpenHours.textContent,/11:00 PM/);
+ today=day;run();assert.equal(nodes.rateCourt.textContent,'₱150.00');assert.equal(nodes.rateOpen.textContent,'₱100.00');assert.equal(nodes.homePromoNotice.hidden,false);assert.match(nodes.homeCourtRegular.textContent,/₱200.00/);assert.match(nodes.homeOpenRegular.textContent,/₱150.00/);assert.match(nodes.homeOpenHours.textContent,/12:00 AM/);
 }
 today='2026-12-08';run();assert.equal(nodes.rateCourt.textContent,'₱200.00');assert.equal(nodes.rateOpen.textContent,'₱150.00');assert.equal(nodes.homePromoNotice.hidden,true);
 today='2026-12-01';state.baseSettings.promo_enabled=false;run();assert.equal(nodes.rateCourt.textContent,'₱200.00');assert.equal(nodes.homePromoNotice.hidden,true);
