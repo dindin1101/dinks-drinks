@@ -42,20 +42,7 @@
       <h2 class="sec-title">Book your game 🎾</h2>
       <nav class="booking-progress" aria-label="Booking process"><ol><li>Choose slot</li><li>Details &amp; payment</li><li>Review by team</li></ol></nav>
 
-      <section id="customerAuthGate" class="customer-auth" aria-labelledby="customerAuthTitle">
-        <div class="customer-lock-panel"><div class="customer-lock" id="customerLockIcon" aria-hidden="true">🔒</div><p>BOOKING ACCESS</p><span id="customerLockStatus">Sign in to continue</span></div>
-        <div class="customer-auth-content">
-          <div class="customer-auth-brand"><img src="assets/img/logo.png" width="72" height="72" alt="Dinks &amp; Drinks logo"><h2 id="customerAuthTitle">Dinks &amp; Drinks<br><small>Pickleball Zone</small></h2></div>
-          <p>Sign in with Google to securely book your game and receive booking updates at your Google account email.</p>
-          <button type="button" id="customerGoogleBtn" class="btn customer-google-btn" disabled><span aria-hidden="true">G</span> Sign in with Google</button>
-          <p id="customerAuthStatus" role="status" aria-live="polite">Checking your session…</p>
-          <button type="button" id="customerContinueBtn" class="btn btn-lime btn-block" hidden>Continue to booking</button>
-          <button type="button" id="customerSwitchBtn" class="customer-switch" hidden>Use another Google account</button>
-          <p class="hint">Signing in does not reserve a slot or verify payment.</p>
-        </div>
-      </section>
-      <p id="customerAccountBar" class="hint" hidden><span id="customerAccountEmail"></span> · <button type="button" id="customerChangeAccount" class="customer-switch">Change account</button></p>
-      <div id="bookingApp" class="booking-layout" hidden>
+      <div id="bookingApp" class="booking-layout">
         <div class="booking-main">
 
           <!-- STEP 1: type -->
@@ -163,31 +150,17 @@
           <div class="panel">
             <h3 class="panel-title"><span class="pstep">5</span> Your details</h3>
             <div class="field">
-              <label for="custName">Full name *</label>
-              <input type="text" id="custName" placeholder="e.g. Juan Dela Cruz" autocomplete="name">
+              <label for="custName">Name *</label>
+              <input type="text" id="custName" maxlength="120" placeholder="e.g. Juan / Team Smash" autocomplete="name">
+              <p class="hint">For court rentals, this name will appear on Court View once confirmed.</p>
             </div>
             <div class="field">
-              <label for="publicNickname">Public nickname / team name *</label>
-              <input type="text" id="publicNickname" minlength="2" maxlength="30" required autocomplete="off" aria-describedby="nicknameHint" placeholder="e.g. Team Smash">
-              <p id="nicknameHint" class="hint">For court rentals, this name will be visible to everyone on Court View after confirmation. Open Play names are not shown. Use a nickname, not your full name, phone or email. This does not create an account.</p>
-              <p class="hint">Game recording: coming soon. Recordings are not currently included or available to request.</p>
-            </div>
-            <div class="field">
-              <label for="custMobile">Mobile number *</label>
-              <input type="tel" id="custMobile" placeholder="09171234567" autocomplete="tel-national" inputmode="numeric" maxlength="11" pattern="09[0-9]{9}">
-            </div>
-            <div class="field">
-              <label for="custEmail">Email address *</label>
-              <input type="email" id="custEmail" readonly maxlength="254" autocomplete="email" placeholder="you@example.com" aria-describedby="emailHint">
-              <p id="emailHint" class="hint">Your Google account email is used for booking updates. Email delivery may be delayed; always keep your booking reference.</p>
+              <label for="custMobile">Mobile number (optional)</label>
+              <input type="tel" id="custMobile" placeholder="09171234567 (optional)" autocomplete="tel-national" inputmode="numeric" maxlength="11">
             </div>
             <div class="field" id="playersCourtRow">
               <label for="courtPax">Number of players (optional)</label>
               <input type="number" id="courtPax" min="1" max="20" placeholder="e.g. 4">
-            </div>
-            <div class="field">
-              <label for="custNotes">Notes (optional)</label>
-              <textarea id="custNotes" rows="2" placeholder="Anything we should know?"></textarea>
             </div>
           </div>
 
@@ -276,7 +249,7 @@
             <button type="button" class="btn btn-white" id="bookAgainBtn">➕ Book another</button>
           </div>
           <p class="hint"><strong>Booking policy:</strong> Customer cancellations are non-refundable, subject to applicable law. If the venue cancels, our team will coordinate a replacement schedule with you, subject to availability and your confirmation. Your statutory rights remain unaffected.</p>
-          <p class="hint">Your booking is saved. Keep this reference even if the booking email is delayed or does not arrive. Check your Spam folder too.</p>
+          <p class="hint">Your booking is saved! Screenshot or copy your booking reference and check Court View or message our Facebook page for status updates.</p>
           <p class="hint" id="successNote">Tip: tap “Copy booking details”, then paste it in our Messenger chat so we can confirm you faster. Screenshot this page too! 📸</p>
         </div>
       </div>
@@ -285,8 +258,8 @@
   </section>
 
 <section class="wrap booking-faq" aria-labelledby="bookingFaqTitle"><h2 id="bookingFaqTitle">Booking questions</h2>
-<details><summary>When is my booking confirmed?</summary><p>Your booking is confirmed only after our team verifies your GCash payment and approves your reservation. Check your email for the decision. Keep your booking reference even if the email is delayed.</p></details>
-<details><summary>Is Open Play charged per hour?</summary><p>No. Open Play is charged per player, per session—not per hour. It is a shared session on Court 2 from 6–11 PM, not a private court rental. Regular fee: ₱150/player/session; Dec. 1–7, 2026 promo: ₱100/player/session. Equipment charges are separate.</p></details>
+<details><summary>When is my booking confirmed?</summary><p>Your booking is confirmed only after our team verifies your GCash payment and approves your reservation. Keep your booking reference and check Court View or message us on Messenger anytime.</p></details>
+<details><summary>Is Open Play charged per hour?</summary><p>No. Open Play is charged per player, per session—not per hour. It is a shared session on Court 2 from 6:00 PM–12:00 AM (min. 6 players), not a private court rental. Regular fee: ₱150/player/session. Equipment charges are separate.</p></details>
 <details><summary>What if I arrive late?</summary><p>Late arrival does not extend your reservation. Setup and pack-up are included in your booked time. Please vacate by your scheduled end time.</p></details>
 <details><summary>What is the cancellation policy?</summary><p>Customer cancellations are non-refundable, subject to applicable law. If the venue cancels, our team will coordinate a replacement schedule with you, subject to availability and your confirmation. Your statutory rights remain unaffected.</p></details>
 <details><summary>Who can I contact?</summary><p>Message our <a href="https://www.facebook.com/dinksNdrinks">official Facebook page</a> or call us <a href="tel:+639177082805">+63 917 708 2805</a>. If you already paid, include your booking reference and GCash reference—do not pay again.</p></details>
@@ -320,7 +293,6 @@
 <script src="assets/js/config.js"></script>
 <script src="assets/js/common.js"></script>
 <script src="assets/js/booking-security.js"></script>
-<script src="assets/js/booking-auth.js"></script>
 <script src="assets/js/booking-holds.js"></script>
 <script src="assets/js/app.js"></script>
 </body>

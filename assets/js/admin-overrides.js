@@ -1,9 +1,12 @@
-/* Dinks & Drinks — Admin Schedule & Court Blocks (Booking Override) */
+/* Dinks & Drinks — Admin Booking Override: Book a Player + Schedule & Court Blocks */
 (function () {
   "use strict";
   var D = window.DND, ADMIN = window.ADMIN;
   var $ = function (id) { return document.getElementById(id); };
   var allBlocks = [];
+  var baseSettings = null;
+  var dayBookings = [];
+  var dayWalkins = 0;
   var modalConfirmHandler = null;
   var fallbackBackdrop = null;
 
@@ -106,6 +109,319 @@
     (opts.onConfirm ? confirmBtn : cancelBtn).focus();
   }
 
+  /* ======================================================================
+     MODE SWITCHER: TAB A (Book a Player) vs TAB B (Block Court / Venue)
+     ====================================================================== */
+  function setOverrideMode(mode) {
+    var isPlayer = mode === "player";
+    if ($("tabModePlayer")) {
+      $("tabModePlayer").classList.toggle("is-active", isPlayer);
+      $("tabModePlayer").setAttribute("aria-selected", isPlayer ? "true" : "false");
+    }
+    if ($("tabModeBlock")) {
+      $("tabModeBlock").classList.toggle("is-active", !isPlayer);
+      $("tabModeBlock").setAttribute("aria-selected", !isPlayer ? "true" : "false");
+    }
+    if ($("playerOverridePanel")) $("playerOverridePanel").hidden = !isPlayer;
+    if ($("blockOverridePanel")) $("blockOverridePanel").hidden = isPlayer;
+  }
+
+  /* ======================================================================
+     PANEL A: ADMIN BOOK A PLAYER
+     ====================================================================== */
+  function getDateCfg() {
+    var d = ($("admBookDate") && $("admBookDate").value) || D.manilaDate(new Date());
+    return D.settingsForDate(baseSettings || D.DEFAULT_SETTINGS, d);
+  }
+
+  function populatePlayerHours() {
+    var s = getDateCfg();
+    var court = Number(($("admCourtNum") && $("admCourtNum").value) || 1);
+    var openH = Number(s.court_open_hour == null ? 5 : s.court_open_hour);
+    var closeH = Number(s.court_close_hour == null ? 24 : s.court_close_hour);
+    if (court === 2 && !s.promo_active) {
+      closeH = Number(s.open_hour == null ? 18 : s.open_hour);
+    }
+    var startSel = $("admStartHour"), endSel = $("admEndHour");
+    if (!startSel || !endSel) return;
+    var prevS = Number(startSel.value);
+    var prevE = Number(endSel.value);
+    startSel.innerHTML = "";
+    endSel.innerHTML = "";
+    for (var h = openH; h < closeH; h++) {
+      var o1 = document.createElement("option");
+      o1.value = String(h);
+      o1.textContent = D.hourLabel(h);
+      startSel.appendChild(o1);
+    }
+    for (var eh = openH + 1; eh <= closeH; eh++) {
+      var o2 = document.createElement("option");
+      o2.value = String(eh);
+      o2.textContent = hourEndLabel(eh);
+      endSel.appendChild(o2);
+    }
+    var defS = (prevS >= openH && prevS < closeH) ? prevS : Math.min(Math.max(openH, 17), closeH - 1);
+    var defE = (prevE > defS && prevE <= closeH) ? prevE : Math.min(defS + 1, closeH);
+    startSel.value = String(defS);
+    endSel.value = String(defE);
+  }
+
+  function refreshPlayerDayAvailability() {
+    var d = ($("admBookDate") && $("admBookDate").value) || D.manilaDate(new Date());
+    var s = getDateCfg();
+    return Promise.all([
+      D.fetchAvailability(d, s),
+      D.fetchWalkins ? D.fetchWalkins(d) : Promise.resolve(0)
+    ]).then(function (res) {
+      dayBookings = res[0] || [];
+      dayWalkins = Math.max(0, Number(res[1] || 0));
+      updatePlayerPreview();
+    }).catch(function () {
+      dayBookings = [];
+      dayWalkins = 0;
+      updatePlayerPreview();
+    });
+  }
+
+  function computeAdminBookingPreview() {
+    var s = getDateCfg();
+    var bType = ($("admBookType") && $("admBookType").value) || "court";
+    var court = Number(($("admCourtNum") && $("admCourtNum").value) || 1);
+    var sh = Number(($("admStartHour") && $("admStartHour").value) || 17);
+    var eh = Number(($("admEndHour") && $("admEndHour").value) || 18);
+    var openPax = Math.max(1, Math.floor(Number(($("admOpenPax") && $("admOpenPax").value) || 1)));
+    var paddleQty = Math.max(0, Math.floor(Number(($("admPaddleQty") && $("admPaddleQty").value) || 0)));
+    var breakfastQty = Math.max(0, Math.floor(Number(($("admBreakfastQty") && $("admBreakfastQty").value) || 0)));
+    var payMode = ($("admPayMode") && $("admPayMode").value) || "counter";
+    var bRate = Number(s.breakfast_rate == null ? 150 : s.breakfast_rate);
+
+    var slots = [];
+    var units = 0;
+    var baseAmt = 0;
+    if (bType === "court") {
+      for (var h = sh; h < eh; h++) slots.push({ court: court, hour: h });
+      units = slots.length;
+      baseAmt = units * Number(s.court_rate);
+    } else {
+      var sess = (s.openplay_sessions && s.openplay_sessions[0]) || { start_hour: 18, end_hour: 24 };
+      sh = sess.start_hour;
+      eh = sess.end_hour;
+      units = eh - sh;
+      baseAmt = openPax * Number(s.openplay_rate);
+    }
+    var paddleAmt = paddleQty > 0
+      ? paddleQty * Number(s.paddle_rate) * (s.paddle_per === "hour" ? Math.max(1, units) : 1)
+      : 0;
+    var breakfastAmt = breakfastQty > 0 ? breakfastQty * bRate : 0;
+    var total = payMode === "free" ? 0 : (baseAmt + paddleAmt + breakfastAmt);
+
+    return {
+      s: s,
+      bType: bType,
+      court: court,
+      sh: sh,
+      eh: eh,
+      slots: slots,
+      openPax: openPax,
+      paddleQty: paddleQty,
+      breakfastQty: breakfastQty,
+      payMode: payMode,
+      baseAmt: payMode === "free" ? 0 : baseAmt,
+      paddleAmt: payMode === "free" ? 0 : paddleAmt,
+      breakfastAmt: payMode === "free" ? 0 : breakfastAmt,
+      total: total
+    };
+  }
+
+  function updatePlayerPreview() {
+    if (!$("admBookType")) return;
+    var p = computeAdminBookingPreview();
+    var d = $("admBookDate").value || D.manilaDate(new Date());
+    $("admCourtFields").hidden = p.bType !== "court";
+    $("admOpenPlayFields").hidden = p.bType !== "openplay";
+    $("admGcashRefWrap").hidden = p.payMode !== "gcash";
+
+    var minP = Number(p.s.openplay_min_players == null ? 6 : p.s.openplay_min_players);
+    var cap = Number(p.s.openplay_capacity || 24);
+    var onlineOp = 0;
+    var bookedMap = {};
+    dayBookings.forEach(function (b) {
+      if (b.booking_type === "openplay") onlineOp += Number(b.pax || 0);
+      if (b.booking_type === "court") {
+        (b.slots || []).forEach(function (sl) { bookedMap[sl.court + "-" + sl.hour] = true; });
+      }
+    });
+    var opTotal = onlineOp + dayWalkins;
+    if ($("admOpenPlayStatus")) {
+      $("admOpenPlayStatus").textContent = "Joined on " + D.friendlyDate(d) + ": " + opTotal + "/" + minP + " min players (" + onlineOp + " booked + " + dayWalkins + " walk-ins) · " + Math.max(0, cap - opTotal) + " of " + cap + " slots left";
+    }
+
+    var dayBlocksForDate = allBlocks.filter(function (blk) { return blk.active && blk.date === d; });
+    var hintEl = $("admDayAvailHint");
+    if (hintEl) {
+      if (p.bType === "court") {
+        if (p.eh <= p.sh) {
+          hintEl.textContent = "⚠️ End time must be later than start time.";
+        } else {
+          var conflicts = p.slots.filter(function (sl) {
+            var blocked = D.slotBlockLabel && D.slotBlockLabel(dayBlocksForDate, "court", sl.court, sl.hour);
+            return bookedMap[sl.court + "-" + sl.hour] || Boolean(blocked);
+          });
+          if (conflicts.length > 0) {
+            hintEl.textContent = "⛔ Conflict on Court " + p.court + ": " + conflicts.map(function (sl) { return D.hourShort(sl.hour) + "–" + D.hourShort(sl.hour + 1); }).join(", ") + " is already booked or blocked.";
+          } else {
+            hintEl.textContent = "✅ Court " + p.court + " · " + D.hourLabel(p.sh) + " – " + hourEndLabel(p.eh) + " (" + p.slots.length + " hr × " + D.peso(p.s.court_rate) + ") is AVAILABLE on " + D.friendlyDate(d) + ".";
+          }
+        }
+      } else {
+        var left = Math.max(0, cap - opTotal);
+        if (p.openPax > left) {
+          hintEl.textContent = "⛔ Only " + left + " Open Play slot(s) left on " + D.friendlyDate(d) + ".";
+        } else {
+          hintEl.textContent = "✅ Open Play (" + D.hourLabel(p.sh) + " – " + hourEndLabel(p.eh) + ") has " + left + " slot(s) available · With this booking: " + (opTotal + p.openPax) + "/" + minP + " min players.";
+        }
+      }
+    }
+
+    $("admTotalPreview").textContent = "Total: " + D.peso(p.total) + (p.payMode === "free" ? " (Free / Complimentary Override)" : " · " + (p.payMode === "gcash" ? "GCash" : "Cash / Counter"));
+  }
+
+  function submitPlayerBooking() {
+    var name = D.properName($("admCustName").value || "");
+    $("admCustName").value = name;
+    var mobile = ($("admCustMobile").value || "").replace(/[\s\-()]/g, "");
+    var d = $("admBookDate").value;
+    var status = $("admBookStatus").value || "confirmed";
+    var gcashRef = ($("admGcashRef").value || "").trim();
+    var notes = ($("admBookNotes").value || "").trim();
+    var courtPax = Number($("admCourtPax").value) || 0;
+    var p = computeAdminBookingPreview();
+
+    if (name.length < 2) {
+      openOverrideModal({ title: "👤 Player Name Required", message: "Please enter the player or team name (at least 2 characters)." });
+      $("admCustName").focus();
+      return;
+    }
+    if (mobile !== "" && !/^09\d{9}$/.test(mobile)) {
+      openOverrideModal({ title: "📱 Check Mobile Number", message: "Mobile number is optional — leave it blank, or enter 11 digits starting with 09." });
+      $("admCustMobile").focus();
+      return;
+    }
+    if (!d) {
+      openOverrideModal({ title: "📅 Choose Play Date", message: "Please select a valid play date." });
+      return;
+    }
+    if (p.bType === "court" && p.eh <= p.sh) {
+      openOverrideModal({ title: "🕐 Check Selected Hours", message: "End time must be later than start time." });
+      return;
+    }
+    if (p.bType === "court" && p.court === 2 && !p.s.promo_active && p.eh > Number(p.s.open_hour || 18)) {
+      openOverrideModal({ title: "👥 Court 2 Evening is Open Play", message: "Court 2 is Court Rental from 5:00 AM–6:00 PM and Open Play from 6:00 PM–12:00 AM. Switch Booking Type to Open Play for evening players, or pick Court 1 / Court 3." });
+      return;
+    }
+
+    var schedLabel = p.bType === "court"
+      ? "Court " + p.court + " · " + D.hourLabel(p.sh) + " – " + hourEndLabel(p.eh) + " (" + p.slots.length + " hr)"
+      : "Open Play (Court 2) · " + D.hourLabel(p.sh) + " – " + hourEndLabel(p.eh) + " · " + p.openPax + " pax";
+    var payLabel = p.payMode === "free"
+      ? "🎁 Free / Complimentary Override (₱0.00)"
+      : p.payMode === "gcash"
+      ? "📱 GCash" + (gcashRef ? " (Ref: " + gcashRef + ")" : " (Verified by Admin)")
+      : "🧾 Cash / Counter";
+
+    var lines = [
+      { label: "Name", value: name + (mobile ? " · " + mobile : "") },
+      { label: "Play Date", value: D.friendlyDate(d) },
+      { label: "Schedule", value: schedLabel },
+      { label: "Add-ons", value: "Paddles: " + (p.paddleQty > 0 ? p.paddleQty : "None") + " · Breakfast: " + (p.breakfastQty > 0 ? p.breakfastQty : "None") },
+      { label: "Payment", value: payLabel },
+      { label: "Total Amount", value: D.peso(p.total) },
+      { label: "Status", value: status.toUpperCase() }
+    ];
+    if (notes) lines.push({ label: "Admin Note", value: notes });
+
+    openOverrideModal({
+      title: "🎾 Are You Sure You Want to Book This Player?",
+      message: "Sigurado ka bang gusto mong i-save ang Admin Override booking na ito?",
+      lines: lines,
+      hint: "This will immediately reserve the schedule and add the booking to Bookings, Court View, and Reports.",
+      confirmLabel: "Yes, Book Player",
+      confirmClass: "btn btn-lime",
+      cancelLabel: "Cancel",
+      onConfirm: function () {
+        var btn = $("savePlayerBookBtn");
+        btn.disabled = true;
+        btn.textContent = "⏳ Booking player…";
+        closeOverrideModal();
+
+        D.getSupabase().then(function (sb) {
+          if (!sb) throw new Error("Live admin connection required.");
+          return sb.rpc("admin_create_player_booking", {
+            p_customer_name: name,
+            p_mobile: mobile,
+            p_date: d,
+            p_booking_type: p.bType,
+            p_slots: p.bType === "court" ? p.slots : [],
+            p_pax: p.bType === "openplay" ? p.openPax : courtPax,
+            p_rent_paddle: p.paddleQty > 0,
+            p_paddle_qty: p.paddleQty,
+            p_with_breakfast: p.breakfastQty > 0,
+            p_breakfast_qty: p.breakfastQty,
+            p_payment_mode: p.payMode,
+            p_gcash_ref: p.payMode === "gcash" ? gcashRef : null,
+            p_status: status,
+            p_notes: notes
+          });
+        }).then(function (res) {
+          btn.disabled = false;
+          btn.textContent = "🎾 Book Player Now";
+          if (res.error) throw res.error;
+          var created = res.data || {};
+          $("admCustName").value = "";
+          $("admCustMobile").value = "";
+          $("admGcashRef").value = "";
+          $("admBookNotes").value = "";
+          $("admPaddleQty").value = "0";
+          $("admBreakfastQty").value = "0";
+          ADMIN.toast("🎾 Booked " + name + " (" + (created.booking_ref || "") + ")!");
+          refreshPlayerDayAvailability();
+          openOverrideModal({
+            title: "✅ Player Booked Successfully!",
+            message: "Na-book na si " + name + "! Makikita na ito sa Bookings, Court View, at Reports.",
+            lines: [
+              { label: "Booking Ref", value: created.booking_ref || "—" },
+              { label: "Player", value: name + (mobile ? " · " + mobile : "") },
+              { label: "Schedule", value: D.friendlyDate(d) + " · " + schedLabel },
+              { label: "Total & Status", value: D.peso(p.total) + " · " + status.toUpperCase() }
+            ],
+            cancelLabel: "Done"
+          });
+        }).catch(function (err) {
+          btn.disabled = false;
+          btn.textContent = "🎾 Book Player Now";
+          var msg = String((err && err.message) || "");
+          var friendly = /SLOT_UNAVAILABLE/.test(msg)
+            ? "May naka-book na sa court/oras na ito. Pumili ng ibang oras o court."
+            : /BLOCK_CONFLICT/.test(msg)
+            ? "Naka-block (Booking Override) ang schedule na ito. I-unblock muna kung gustong pag-bookan."
+            : /HOLD_CONFLICT/.test(msg)
+            ? "May customer na kasalukuyang nasa 3-minute payment hold sa slot na ito."
+            : /OPENPLAY_FULL/.test(msg)
+            ? "Puno na ang Open Play capacity (online + walk-ins) sa petsang ito."
+            : (msg || "Could not create booking. Check your inputs and connection.");
+          openOverrideModal({
+            title: "⛔ Could Not Book Player",
+            message: friendly
+          });
+          refreshPlayerDayAvailability();
+        });
+      }
+    });
+  }
+
+  /* ======================================================================
+     PANEL B: SCHEDULE & COURT BLOCKS
+     ====================================================================== */
   function showConflictModal(conflicts) {
     var existingBookings = (conflicts && conflicts.existing_bookings) || [];
     var existingBlocks = (conflicts && conflicts.existing_blocks) || [];
@@ -261,11 +577,12 @@
 
   function loadBlocks() {
     return D.getSupabase().then(function (sb) {
-      if (!sb) { allBlocks = []; renderBlocks(); return; }
+      if (!sb) { allBlocks = []; renderBlocks(); updatePlayerPreview(); return; }
       return sb.from("booking_blocks").select("*").order("date", { ascending: false }).order("created_at", { ascending: false }).limit(500).then(function (res) {
         if (res.error) throw res.error;
         allBlocks = res.data || [];
         renderBlocks();
+        updatePlayerPreview();
       });
     }).catch(function (err) {
       ADMIN.toast("Could not load blocks: " + (err.message || "Check connection."));
@@ -434,10 +751,42 @@
       closeOverrideModal();
     });
 
+    if ($("tabModePlayer")) $("tabModePlayer").addEventListener("click", function () { setOverrideMode("player"); });
+    if ($("tabModeBlock")) $("tabModeBlock").addEventListener("click", function () { setOverrideMode("block"); });
+
     ADMIN.requireLogin(function (user) {
       ADMIN.initShell({ active: "overrides" }, user);
       $("overrideView").hidden = false;
       var today = D.manilaDate(new Date());
+
+      // Init Panel A (Book a Player)
+      $("admBookDate").value = today;
+      $("admCustName").addEventListener("blur", function () { this.value = D.properName(this.value); });
+      $("admCustMobile").addEventListener("input", function () { this.value = this.value.replace(/\D/g, "").slice(0, 11); });
+
+      D.loadSettings().then(function (s) {
+        baseSettings = s;
+        populatePlayerHours();
+        refreshPlayerDayAvailability();
+      });
+
+      $("admBookDate").addEventListener("change", function () {
+        populatePlayerHours();
+        refreshPlayerDayAvailability();
+      });
+      $("admCourtNum").addEventListener("change", function () {
+        populatePlayerHours();
+        updatePlayerPreview();
+      });
+      ["admBookType", "admStartHour", "admEndHour", "admOpenPax", "admPaddleQty", "admBreakfastQty", "admPayMode", "admBookStatus"].forEach(function (id) {
+        if ($(id)) {
+          $(id).addEventListener("change", updatePlayerPreview);
+          $(id).addEventListener("input", updatePlayerPreview);
+        }
+      });
+      $("savePlayerBookBtn").addEventListener("click", submitPlayerBooking);
+
+      // Init Panel B (Block Court / Venue)
       $("blkStartDate").min = today;
       $("blkEndDate").min = today;
       $("blkStartDate").value = today;
@@ -456,7 +805,11 @@
       $("saveBlockBtn").addEventListener("click", createBlock);
       $("filterBlockDate").addEventListener("change", renderBlocks);
       $("clearBlockFilter").addEventListener("click", function () { $("filterBlockDate").value = ""; renderBlocks(); });
-      $("refreshBlocksBtn").addEventListener("click", function () { loadBlocks().then(function () { ADMIN.toast("🔄 Blocks refreshed."); }); });
+      $("refreshBlocksBtn").addEventListener("click", function () {
+        Promise.all([loadBlocks(), refreshPlayerDayAvailability()]).then(function () {
+          ADMIN.toast("🔄 Override data refreshed.");
+        });
+      });
       loadBlocks();
     });
   });
