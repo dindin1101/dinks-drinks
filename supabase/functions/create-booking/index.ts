@@ -1,4 +1,4 @@
-// Public booking endpoint: JWT OFF. Honeypot + DB throttling and atomic validation.
+// Public booking endpoint: JWT OFF. Guest-friendly (no Google login required), honeypot + 3-min hold + atomic DB validation.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { sendBookingEmails } from "../_shared/booking-email.ts";
 
@@ -15,40 +15,46 @@ Deno.serve(async (req: Request) => {
     const { booking: b, protection: p, proof } = JSON.parse(text);
     // Reject missing/filled honeypot. This is a basic bot trap, not a CAPTCHA.
     if (!p || p.website !== "") return reply(400, "Unable to submit this booking. Please refresh and try again.", "SPAM_CHECK_FAILED");
-    if (!b || typeof b.customer_name !== "string" || !b.customer_name.trim() || b.customer_name.length > 120 || !/^(09\d{9}|\+639\d{9})$/.test(b.mobile) || !/^DND-[A-Z0-9]+$/.test(b.booking_ref) || !/^\d{4}-\d{2}-\d{2}$/.test(b.date) || !["court", "openplay"].includes(b.booking_type) || !["gcash", "counter"].includes(b.payment_method) || !Array.isArray(b.slots) || b.slots.length > 100 || (b.notes && (typeof b.notes !== "string" || b.notes.length > 2000))) return reply(400, "Invalid booking details");
-    if (typeof b.customer_email !== "string" || b.customer_email.length > 254 || !/^[A-Za-z0-9._%+!\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(b.customer_email)) return reply(400, "Valid booking email required");
-    if (typeof b.public_nickname !== "string" || b.public_nickname.trim().length < 2 || b.public_nickname.trim().length > 30 || /[\x00-\x1f\x7f]/.test(b.public_nickname)) return reply(400, "Public nickname required (2–30 characters)");
+    if (!b || typeof b.customer_name !== "string" || b.customer_name.trim().length < 2 || b.customer_name.length > 120 || !/^DND-[A-Z0-9]+$/.test(b.booking_ref) || !/^\d{4}-\d{2}-\d{2}$/.test(b.date) || !["court", "openplay"].includes(b.booking_type) || !["gcash", "counter"].includes(b.payment_method) || !Array.isArray(b.slots) || b.slots.length > 100 || (b.notes != null && (typeof b.notes !== "string" || b.notes.length > 2000))) return reply(400, "Invalid booking details");
+
+    const rawMobile = b.mobile == null ? "" : String(b.mobile).trim();
+    if (rawMobile !== "" && !/^09\d{9}$/.test(rawMobile)) return reply(400, "Mobile number must be 11 digits starting with 09 (or leave blank)");
+
     function properName(value: string) {
       return value.trim().replace(/\s+/g, " ").toLocaleLowerCase().replace(/(^|[\s'-])([^\s'-])/g, (_, gap, letter) => gap + letter.toLocaleUpperCase());
     }
+
     b.customer_name = properName(b.customer_name);
-    b.public_nickname = properName(b.public_nickname);
-    b.customer_email = b.customer_email.trim().toLowerCase();
-    // Optional for old clients; new frontend requires receipt time. Not payment verification.
+    b.mobile = rawMobile;
+    if (b.public_nickname != null && String(b.public_nickname).trim() !== "") {
+      const nick = String(b.public_nickname).trim();
+      if (nick.length < 2 || nick.length > 30 || /[\x00-\x1f\x7f]/.test(nick)) return reply(400, "Public nickname must be 2–30 characters");
+      b.public_nickname = properName(nick);
+    } else {
+      b.public_nickname = null;
+    }
+    b.customer_email = null;
+    b.notes = typeof b.notes === "string" ? b.notes.trim() : "";
+
     if (b.payment_reported_at != null) {
       if (typeof b.payment_reported_at !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?Z$/.test(b.payment_reported_at)) return reply(400, "Invalid payment date/time");
       const paid = Date.parse(b.payment_reported_at);
       if (!Number.isFinite(paid) || paid < Date.UTC(2000, 0, 1) || paid > Date.now() + 300000) return reply(400, "Invalid payment date/time");
     }
+
     // Explicit allowlist: never accept an incoming status, id or created_at timestamp.
     const fields = ["booking_ref", "customer_email", "customer_name", "public_nickname", "mobile", "booking_type", "date", "court_number", "start_hour", "end_hour", "slots", "pax", "rent_paddle", "paddle_qty", "with_breakfast", "breakfast_qty", "court_amount", "paddle_amount", "breakfast_amount", "total_amount", "payment_method", "gcash_ref", "payment_reported_at", "notes"];
-    const row: Record<string, unknown> = { status: "pending" };
+    const row: Record<string, unknown> = { status: "pending", booker_id: null };
     for (const field of fields) row[field] = b[field];
     row.with_breakfast = Boolean(b.with_breakfast);
     row.breakfast_qty = Number(b.breakfast_qty || 0);
     row.breakfast_amount = Number(b.breakfast_amount || 0);
-    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    // Verify Google identity server-side; never trust the form's email.
-    const token = req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
-    if (!token) return reply(401, "Sign in with Google before booking", "SIGN_IN_REQUIRED");
-    const { data: identity, error: authError } = await db.auth.getUser(token);
-    const user = identity?.user;
-    if (authError || !user || !user.email || !user.email_confirmed_at || user.app_metadata?.provider !== "google") return reply(401, "Sign in with Google before booking", "SIGN_IN_REQUIRED");
-    row.customer_email = user.email.trim().toLowerCase();
-    row.booker_id = user.id;
+
     if (typeof b.payment_hold_id !== "string" || !/^[0-9a-f-]{36}$/i.test(b.payment_hold_id)) return reply(409, "Reserve your slot before making payment", "HOLD_REQUIRED");
     row.payment_hold_id = b.payment_hold_id;
-    if (!/^09\d{9}$/.test(b.mobile)) return reply(400, "Mobile number must be 11 digits starting with 09");
+
+    const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
     let proofPath: string | null = null;
     if (b.payment_method === "gcash") {
       if (!proof || !["image/jpeg", "image/png", "image/webp"].includes(proof.type) || typeof proof.data !== "string" || proof.data.length > 1398104) return reply(400, "Payment receipt required (maximum 1 MB)");
@@ -71,13 +77,14 @@ Deno.serve(async (req: Request) => {
       if (error.message.includes("HOLD_")) return reply(409, "Your payment hold expired or changed. Do not pay again if already paid; contact our team with your receipt and hold reference.", "HOLD_EXPIRED");
       if (error.message.includes("SLOT_UNAVAILABLE")) return reply(409, "That court slot was just booked. Choose another slot. If you already paid, contact us with your GCash reference before paying again.", "SLOT_UNAVAILABLE");
       if (error.message.includes("OPENPLAY_FULL")) return reply(409, "Open Play has just filled up. Choose another session. If you already paid, contact us with your GCash reference.", "OPENPLAY_FULL");
-      if (error.message.includes("BOOKING_RATE_LIMIT")) return reply(429, "Too many recent bookings for this email or mobile. Please contact the team.", "BOOKING_RATE_LIMIT");
+      if (error.message.includes("BOOKING_RATE_LIMIT")) return reply(429, "Too many recent bookings. Please contact the team.", "BOOKING_RATE_LIMIT");
       if (error.message.includes("PRICE_CHANGED")) return reply(409, "Rates have changed. Refresh and review the total before continuing. If already paid, contact us first.", "PRICE_CHANGED");
       if (error.code === "23505") return reply(409, "This booking reference was already submitted. Contact the team with your reference before retrying or paying again.", "DUPLICATE_REFERENCE");
       return reply(400, "Booking details could not be accepted. Refresh and check your selection. If already paid, contact us before paying again.", "BOOKING_INVALID");
     }
-    // Booking committed first; email is best-effort and may be retried from the outbox.
-    EdgeRuntime.waitUntil(sendBookingEmails(db, b.booking_ref).catch(() => {}));
+    if (row.customer_email) {
+      EdgeRuntime.waitUntil(sendBookingEmails(db, b.booking_ref).catch(() => {}));
+    }
     return reply(200);
   } catch {
     return reply(400, "Could not process booking; please try again");

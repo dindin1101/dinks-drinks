@@ -565,14 +565,9 @@
     var t = computeTotals();
     var name = D.properName($("custName").value);
     $("custName").value = name;
-    var nickname = D.properName($("publicNickname").value);
-    $("publicNickname").value = nickname;
-    if (nickname.length < 2 || nickname.length > 30 || /[\x00-\x1f\x7f]/.test(nickname)) return showError("Enter a public nickname or team name (2–30 characters).");
-    var mobile = $("custMobile").value.replace(/[\s\-()]/g, "");
-    if (/^639\d{9}$/.test(mobile)) mobile = "+" + mobile;
-    var email = $("custEmail").value.trim().toLowerCase();
-    if (email.length > 254 || !/^[A-Za-z0-9._%+!\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$/.test(email)) return showError("Please enter a valid email address for booking updates.");
-    var notes = $("custNotes").value.trim();
+    var mobile = ($("custMobile") ? $("custMobile").value : "").replace(/[\s\-()]/g, "");
+    if (/^639\d{9}$/.test(mobile)) mobile = "0" + mobile.slice(2);
+    if (/^\+639\d{9}$/.test(mobile)) mobile = "0" + mobile.slice(3);
     var gcashRef = $("gcashRef").value.trim();
     if (state.payment === "gcash" && !$("gcashProof").files[0]) return showError("Please upload your GCash payment receipt.");
 
@@ -584,8 +579,8 @@
       if (state.pax > left) return showError("Only " + left + " slot(s) left in that session. Please reduce players or pick another session.");
     }
     if (state.rentPaddle && state.paddleQty < 1) return showError("Please choose how many paddles to rent.");
-    if (name.length < 2) return showError("Please enter your full name.");
-    if (!/^09\d{9}$/.test(mobile)) return showError("Please enter a valid PH mobile number (11 digits starting with 09).");
+    if (name.length < 2) return showError("Please enter your name.");
+    if (mobile !== "" && !/^09\d{9}$/.test(mobile)) return showError("Please enter a valid PH mobile number (11 digits starting with 09) or leave it blank.");
     if (state.payment === "gcash" && gcashRef.replace(/\D/g, "").length < 6)
       return showError("Please send your GCash payment first, then enter the GCash Reference Number.");
     if (t.total <= 0) return showError("Total is ₱0 — please complete your selection.");
@@ -619,8 +614,8 @@
         id: D.uid(),
         booking_ref: D.makeRef(),
         customer_name: name,
-        public_nickname: nickname,
-        customer_email: email,
+        public_nickname: null,
+        customer_email: null,
         mobile: mobile,
         booking_type: state.type,
         date: state.date,
@@ -641,7 +636,7 @@
         gcash_ref: state.payment === "gcash" ? gcashRef : null,
         payment_hold_id: window.DND_HOLDS.id(),
         status: "pending",
-        notes: notes,
+        notes: "",
         created_at: new Date().toISOString()
       };
 
@@ -692,7 +687,7 @@
       : currentSession().label + " " + D.hourShort(b.start_hour) + "–" + D.hourShort(b.end_hour) + " · " + b.pax + " pax";
     var html = "";
     html += row("Name", D.esc(b.customer_name));
-    html += row("Mobile", D.esc(b.mobile));
+    if (b.mobile) html += row("Mobile", D.esc(b.mobile));
     html += row("Type", b.booking_type === "court" ? "🏟️ Court Rental" : "👥 Open Play");
     html += row("Date", D.friendlyDate(b.date));
     html += row("Schedule", D.esc(when));
@@ -706,7 +701,7 @@
     state.lastBookingText =
       "Hi Dinks & Drinks Pickleball Zone! 🎾 I just booked online.\n" +
       "Ref: " + b.booking_ref + "\n" +
-      "Name: " + b.customer_name + " (" + b.mobile + ")\n" +
+      "Name: " + b.customer_name + (b.mobile ? " (" + b.mobile + ")" : "") + "\n" +
       "Type: " + (b.booking_type === "court" ? "Court Rental" : "Open Play") + "\n" +
       "Date: " + D.friendlyDate(b.date) + "\n" +
       "Schedule: " + when + "\n" +
@@ -732,7 +727,7 @@
       }
       buildDateChips();
 
-      ["custName", "publicNickname"].forEach(function (id) { $(id).addEventListener("blur", function () { $(id).value = D.properName($(id).value); }); });
+      if ($("custName")) $("custName").addEventListener("blur", function () { $("custName").value = D.properName($("custName").value); });
       $("dateInput").addEventListener("change", function () {
         if (this.value) setDate(this.value);
       });
@@ -819,8 +814,14 @@
           total: tot.total, paddle: state.rentPaddle ? state.paddleQty : 0,
           breakfast: tot.withBreakfast ? tot.breakfastQty : 0 };
       }, refreshAvailability, function () {
-        if (D.properName($("custName").value).length < 2 || $("publicNickname").value.trim().length < 2 || !/^09\d{9}$/.test($("custMobile").value)) {
-          showError("Complete your name, public nickname and 11-digit mobile number starting with 09 before reserving and paying."); return false;
+        if (D.properName($("custName").value).length < 2) {
+          showError("Please enter your name before reserving and paying.");
+          return false;
+        }
+        var mob = ($("custMobile") ? $("custMobile").value : "").trim();
+        if (mob !== "" && !/^09\d{9}$/.test(mob)) {
+          showError("Mobile number must be 11 digits starting with 09 (or leave it blank).");
+          return false;
         }
         return true;
       }, function (chosen) {
@@ -853,14 +854,7 @@
   }
 
   function init() {
-    if (!$("bookingApp")) { startBooking(); return; }
-    if (!window.DND_CUSTOMER_AUTH) return;
-    window.DND_CUSTOMER_AUTH.requireCustomer().then(function (user) {
-      if (!user) return;
-      $("custEmail").value = user.email || "";
-      $("custEmail").readOnly = !user.demo;
-      startBooking();
-    });
+    startBooking();
   }
   document.addEventListener("DOMContentLoaded", init);
 })();

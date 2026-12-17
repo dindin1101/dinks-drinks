@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Schedule &amp; Court Blocks (Booking Override) — Dinks &amp; Drinks</title>
+<title>Booking Override (Book Player &amp; Schedule Blocks) — Dinks &amp; Drinks</title>
 <meta name="robots" content="noindex">
 <link rel="icon" type="image/png" href="../assets/img/logo.png">
 <link rel="stylesheet" href="../assets/css/styles.css">
@@ -36,86 +36,210 @@
 
 <header class="admin-topbar">
   <button class="admin-burger" data-toggle-nav aria-label="Menu">☰</button>
-  <strong>Schedule &amp; Court Blocks (Booking Override)</strong>
+  <strong>Booking Override — Book a Player &amp; Schedule Blocks</strong>
   <button class="btn btn-dark btn-sm" id="refreshBlocksBtn">🔄 Refresh</button>
 </header>
 
 <main class="admin-main">
   <section id="overrideView" hidden>
-    <p class="hint">Block specific dates and hours across the entire venue or a single court (tournaments, private events, maintenance, or walk-in holds). The system automatically checks if a booking or block already exists on the selected schedule before applying.</p>
+    <div class="type-toggle" role="tablist" aria-label="Override mode" style="margin-bottom:16px">
+      <button type="button" class="type-btn is-active" id="tabModePlayer" role="tab" aria-selected="true">
+        <span class="t-ico">🎾</span>
+        <span class="t-main">Book a Player</span>
+        <span class="t-sub">Direct Admin Booking (Cash, GCash, or Free/Comp)</span>
+      </button>
+      <button type="button" class="type-btn" id="tabModeBlock" role="tab" aria-selected="false">
+        <span class="t-ico">🚫</span>
+        <span class="t-main">Block Court / Venue</span>
+        <span class="t-sub">Tournament, Private Event, or Maintenance</span>
+      </button>
+    </div>
 
-    <div class="panel">
-      <h1 class="panel-title">🚫 Schedule &amp; Court Blocks (Booking Override)</h1>
-      <div class="settings-grid">
-        <div class="field">
-          <label for="blkStartDate">📅 Start date</label>
-          <input type="date" id="blkStartDate">
-        </div>
-        <div class="field">
-          <label for="blkEndDate">📅 End date (same date for 1 day)</label>
-          <input type="date" id="blkEndDate">
-        </div>
-        <div class="field">
-          <label for="blkScope">🏟️ What to block</label>
-          <select id="blkScope">
-            <option value="all">All Courts &amp; Open Play (Entire Venue)</option>
-            <option value="court_1">Court 1 only</option>
-            <option value="court_2">Court 2 / Open Play</option>
-            <option value="court_3">Court 3 only</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="blkPublicLabel">🏷️ Public status label (shown on Booking &amp; Court View)</label>
-          <select id="blkPublicLabel">
-            <option value="Closed / Reserved">Closed / Reserved</option>
-            <option value="Private Event">Private Event</option>
-            <option value="Tournament">Tournament</option>
-            <option value="Maintenance">Maintenance</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="blkStartHour">🕐 Start time</label>
-          <select id="blkStartHour"></select>
-        </div>
-        <div class="field">
-          <label for="blkEndHour">🕐 End time</label>
-          <select id="blkEndHour"></select>
-        </div>
-      </div>
+    <!-- PANEL A: ADMIN BOOK A PLAYER -->
+    <div id="playerOverridePanel">
+      <p class="hint">Book a player directly as Admin (walk-in, Messenger reservation, VIP, Cash, GCash, or Free/Comp) without needing customer sign-in, receipt upload, or a 3-minute hold. The booking goes straight into <strong>Bookings</strong>, <strong>Court View</strong>, and <strong>Reports</strong>.</p>
 
-      <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px">
-        <span class="hint" style="align-self:center">Quick presets:</span>
-        <button type="button" class="btn btn-ghost btn-sm" data-preset="5-24">Whole Day (5:00 AM–12:00 AM)</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-preset="5-12">Morning (5:00 AM–12:00 PM)</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-preset="12-18">Afternoon (12:00 PM–6:00 PM)</button>
-        <button type="button" class="btn btn-ghost btn-sm" data-preset="18-24">Evening (6:00 PM–12:00 AM)</button>
-      </div>
+      <div class="panel">
+        <h1 class="panel-title">🎾 Book a Player (Admin Override)</h1>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="admCustName">👤 Name *</label>
+            <input type="text" id="admCustName" maxlength="120" placeholder="e.g. Juan / Team Smash">
+          </div>
+          <div class="field">
+            <label for="admCustMobile">📱 Mobile number (optional)</label>
+            <input type="tel" id="admCustMobile" maxlength="11" inputmode="numeric" placeholder="09171234567 (optional)">
+          </div>
+          <div class="field">
+            <label for="admBookDate">📅 Play date *</label>
+            <input type="date" id="admBookDate">
+          </div>
+          <div class="field">
+            <label for="admBookType">🎾 Booking type *</label>
+            <select id="admBookType">
+              <option value="court">🏟️ Rent a Court</option>
+              <option value="openplay">👥 Open Play (6:00 PM–12:00 AM)</option>
+            </select>
+          </div>
+        </div>
 
-      <div class="field">
-        <label for="blkReason">📝 Admin note / reason *</label>
-        <input type="text" id="blkReason" maxlength="200" placeholder="e.g. Barangay tournament, Private company booking, Net maintenance">
-      </div>
+        <div id="admCourtFields" class="settings-grid" style="margin-top:8px">
+          <div class="field">
+            <label for="admCourtNum">🏟️ Court *</label>
+            <select id="admCourtNum">
+              <option value="1">Court 1 (5:00 AM–12:00 AM)</option>
+              <option value="2">Court 2 (5:00 AM–6:00 PM Rental)</option>
+              <option value="3">Court 3 (5:00 AM–12:00 AM)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="admStartHour">🕐 Start time *</label>
+            <select id="admStartHour"></select>
+          </div>
+          <div class="field">
+            <label for="admEndHour">🕐 End time *</label>
+            <select id="admEndHour"></select>
+          </div>
+          <div class="field">
+            <label for="admCourtPax">👥 Players (optional)</label>
+            <input type="number" id="admCourtPax" min="1" max="20" placeholder="e.g. 4">
+          </div>
+        </div>
 
-      <p id="blkFormError" class="form-error" hidden></p>
+        <div id="admOpenPlayFields" class="settings-grid" style="margin-top:8px" hidden>
+          <div class="field">
+            <label for="admOpenPax">👥 Number of Open Play players (pax) *</label>
+            <input type="number" id="admOpenPax" min="1" max="24" value="1">
+          </div>
+          <div class="field">
+            <label>📊 Open Play availability on selected date</label>
+            <div id="admOpenPlayStatus" class="policy-note" style="margin:0">Loading Open Play count…</div>
+          </div>
+        </div>
 
-      <div class="admin-save-bar">
-        <button type="button" class="btn btn-lime btn-lg" id="saveBlockBtn">🚫 Apply Block Override</button>
+        <div class="settings-grid" style="margin-top:8px">
+          <div class="field">
+            <label for="admPaddleQty">🏓 Rent paddles (0 = none)</label>
+            <input type="number" id="admPaddleQty" min="0" max="20" value="0">
+          </div>
+          <div class="field">
+            <label for="admBreakfastQty">🍳 5–8 AM Breakfast orders (0 = none)</label>
+            <input type="number" id="admBreakfastQty" min="0" max="20" value="0">
+          </div>
+          <div class="field">
+            <label for="admPayMode">💳 Payment mode</label>
+            <select id="admPayMode">
+              <option value="counter">🧾 Cash / Counter</option>
+              <option value="gcash">📱 GCash (Verified by Admin)</option>
+              <option value="free">🎁 Free / Complimentary Override (₱0.00)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="admBookStatus">✅ Booking status</label>
+            <select id="admBookStatus">
+              <option value="confirmed">✅ Confirmed immediately</option>
+              <option value="pending">⏳ Pending</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-grid" style="margin-top:8px">
+          <div class="field" id="admGcashRefWrap" hidden>
+            <label for="admGcashRef">🔢 GCash Reference (optional)</label>
+            <input type="text" id="admGcashRef" maxlength="60" placeholder="e.g. 1234567890">
+          </div>
+          <div class="field">
+            <label for="admBookNotes">📝 Admin note (optional)</label>
+            <input type="text" id="admBookNotes" maxlength="200" placeholder="e.g. Booked via Messenger / Walk-in">
+          </div>
+        </div>
+
+        <div id="admDayAvailHint" class="policy-note" style="margin:12px 0"></div>
+
+        <div class="admin-save-bar" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+          <div id="admTotalPreview" style="font-size:1.05rem;font-weight:700">Total: ₱200.00</div>
+          <button type="button" class="btn btn-lime btn-lg" id="savePlayerBookBtn">🎾 Book Player Now</button>
+        </div>
       </div>
     </div>
 
-    <div class="panel">
-      <h2 class="panel-title">📋 Active &amp; Upcoming Blocks</h2>
-      <div class="filters">
-        <input type="date" id="filterBlockDate" aria-label="Filter blocks by date">
-        <button type="button" class="btn btn-dark btn-sm" id="clearBlockFilter">Show all upcoming</button>
-      </div>
-      <div id="activeBlocksList" class="bk-list"></div>
-      <p id="activeBlocksEmpty" class="hint center" hidden>No active date/time blocks right now. All regular court &amp; Open Play hours are open.</p>
+    <!-- PANEL B: SCHEDULE & COURT BLOCKS -->
+    <div id="blockOverridePanel" hidden>
+      <p class="hint">Block specific dates and hours across the entire venue or a single court (tournaments, private events, maintenance, or walk-in holds). The system automatically checks if a booking or block already exists on the selected schedule before applying.</p>
 
-      <details id="removedBlocksPanel" style="margin-top:16px" hidden>
-        <summary class="hint">View unblocked / past block history</summary>
-        <div id="removedBlocksList" class="bk-list" style="margin-top:10px"></div>
-      </details>
+      <div class="panel">
+        <h2 class="panel-title">🚫 Schedule &amp; Court Blocks (Booking Override)</h2>
+        <div class="settings-grid">
+          <div class="field">
+            <label for="blkStartDate">📅 Start date</label>
+            <input type="date" id="blkStartDate">
+          </div>
+          <div class="field">
+            <label for="blkEndDate">📅 End date (same date for 1 day)</label>
+            <input type="date" id="blkEndDate">
+          </div>
+          <div class="field">
+            <label for="blkScope">🏟️ What to block</label>
+            <select id="blkScope">
+              <option value="all">All Courts &amp; Open Play (Entire Venue)</option>
+              <option value="court_1">Court 1 only</option>
+              <option value="court_2">Court 2 / Open Play</option>
+              <option value="court_3">Court 3 only</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="blkPublicLabel">🏷️ Public status label (shown on Booking &amp; Court View)</label>
+            <select id="blkPublicLabel">
+              <option value="Closed / Reserved">Closed / Reserved</option>
+              <option value="Private Event">Private Event</option>
+              <option value="Tournament">Tournament</option>
+              <option value="Maintenance">Maintenance</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="blkStartHour">🕐 Start time</label>
+            <select id="blkStartHour"></select>
+          </div>
+          <div class="field">
+            <label for="blkEndHour">🕐 End time</label>
+            <select id="blkEndHour"></select>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 14px">
+          <span class="hint" style="align-self:center">Quick presets:</span>
+          <button type="button" class="btn btn-ghost btn-sm" data-preset="5-24">Whole Day (5:00 AM–12:00 AM)</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-preset="5-12">Morning (5:00 AM–12:00 PM)</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-preset="12-18">Afternoon (12:00 PM–6:00 PM)</button>
+          <button type="button" class="btn btn-ghost btn-sm" data-preset="18-24">Evening (6:00 PM–12:00 AM)</button>
+        </div>
+
+        <div class="field">
+          <label for="blkReason">📝 Admin note / reason *</label>
+          <input type="text" id="blkReason" maxlength="200" placeholder="e.g. Barangay tournament, Private company booking, Net maintenance">
+        </div>
+
+        <p id="blkFormError" class="form-error" hidden></p>
+
+        <div class="admin-save-bar">
+          <button type="button" class="btn btn-lime btn-lg" id="saveBlockBtn">🚫 Apply Block Override</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title">📋 Active &amp; Upcoming Blocks</h2>
+        <div class="filters">
+          <input type="date" id="filterBlockDate" aria-label="Filter blocks by date">
+          <button type="button" class="btn btn-dark btn-sm" id="clearBlockFilter">Show all upcoming</button>
+        </div>
+        <div id="activeBlocksList" class="bk-list"></div>
+        <p id="activeBlocksEmpty" class="hint center" hidden>No active date/time blocks right now. All regular court &amp; Open Play hours are open.</p>
+
+        <details id="removedBlocksPanel" style="margin-top:16px" hidden>
+          <summary class="hint">View unblocked / past block history</summary>
+          <div id="removedBlocksList" class="bk-list" style="margin-top:10px"></div>
+        </details>
+      </div>
     </div>
   </section>
 </main>
