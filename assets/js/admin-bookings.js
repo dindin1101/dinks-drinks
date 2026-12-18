@@ -198,7 +198,20 @@
         addBtn("✏️ Edit schedule / time", "btn-lime", function () { openScheduleEditor(b); });
       }
       if ((b.status === "confirmed" || b.status === "cancelled") && b.booker_id && window.DND_RESCHEDULES) addBtn("Reschedule due to unforeseen event / history", "btn-dark", function () { window.DND_RESCHEDULES.open(b); });
-      if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { if (window.confirm("Confirm only after checking actual payment received in GCash, the amount and reference—not just the uploaded image. Continue?")) setStatus(b.id, "confirmed"); });
+      if (b.status === "pending") addBtn("✅ Confirm", "btn-lime", function () { if (window.confirm(b.payment_method === "counter" ? "Confirm this Over-the-Counter (Cash) booking? Confirming counts this amount in Cash Revenue." : "Confirm only after checking actual payment received in GCash, the amount and reference—not just the uploaded image. Continue?")) setStatus(b.id, "confirmed"); });
+      if (b.payment_method === "counter" && b.status !== "cancelled") {
+        addBtn("🚫 OTC No-Show (Release Slot)", "btn-dark", function () {
+          if (!window.confirm("Mark this OTC (Over the Counter) booking as No-Show / Unpaid and release the slot?\n\n• Removes unpaid amount from Confirmed Revenue\n• Reopens the court / Open Play slot\n• Keeps record in Cancelled history")) return;
+          var reason = "OTC / Over-the-Counter No-Show — Player did not arrive or pay at the counter. Slot released.";
+          D.getSupabase().then(function (sb) {
+            if (sb && b.status === "confirmed") {
+              return sb.rpc("admin_mark_attendance", { p_booking_id: b.id, p_attendance: "no_show", p_reason: "OTC player did not arrive" }).catch(function () {});
+            }
+          }).then(function () {
+            setStatus(b.id, "cancelled", reason);
+          });
+        });
+      }
       if (b.status !== "cancelled") addBtn(b.status === "pending" ? "❌ Reject" : "❌ Cancel", "btn-dark", function () {
         openRejection(b);
       });
@@ -432,7 +445,7 @@
     modal.id = "rejectionDialog"; modal.className = "booking-notice";
     modal.setAttribute("aria-labelledby", "rejectionTitle");
     modal.innerHTML = '<h2 id="rejectionTitle">Reject / cancel booking</h2><p id="rejectionReference"></p>' +
-      '<div class="field"><label for="rejectionChoice">Rejection reason</label><select id="rejectionChoice"><option value="proof">Missing / unreadable proof of payment</option><option value="taken">Time slot unavailable</option><option value="other">Other reason</option></select></div>' +
+      '<div class="field"><label for="rejectionChoice">Rejection reason</label><select id="rejectionChoice"><option value="proof">Missing / unreadable proof of payment</option><option value="noshow">OTC / Cash No-Show — Player did not arrive (unpaid)</option><option value="taken">Time slot unavailable</option><option value="other">Other reason</option></select></div>' +
       '<div class="field"><label for="rejectionText">Customer-visible explanation</label><textarea id="rejectionText" rows="5" maxlength="380"></textarea></div>' +
       '<p class="hint">If you have already paid, please contact our team before making another payment.</p>' +
       '<p class="hint">Releases this booking. At most 2 email jobs per reference; if the limit is used, contact the customer directly.</p>' +
@@ -441,8 +454,10 @@
     $("rejectionReference").textContent = booking.booking_ref;
     var reasons = {
       proof: "We could not verify your proof of payment. Please contact our team with a clear GCash receipt showing the amount and reference number.",
+      noshow: "OTC / Over-the-Counter No-Show — Player did not arrive or pay at the counter. Slot released.",
       taken: "Your requested time slot is unavailable. Please contact our team if you have already paid before choosing or paying for another slot.", other: ""
     };
+    if (booking.payment_method === "counter") $("rejectionChoice").value = "noshow";
     function fill() { $("rejectionText").value = reasons[$("rejectionChoice").value]; }
     fill(); $("rejectionChoice").addEventListener("change", fill);
     $("rejectionBack").addEventListener("click", function () { modal.close(); });
